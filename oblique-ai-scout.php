@@ -3,15 +3,16 @@
  * Plugin Name: Oblique AI Scout
  * Plugin URI:  https://github.com/Oblique-Code/oblique-ai-scout
  * Description: Monitor AI crawler activity on your WordPress site. Detects 56+ bots including GPTBot, ClaudeBot, PerplexityBot, Gemini, and more — all with zero external API calls.
- * Version:     1.0.0
+ * Version:     1.0.1
  * Author:      Oblique Code
  * Author URI:  https://github.com/Oblique-Code
  * License:     GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: oblique-ai-scout
- * Domain Path: /languages
  * Requires at least: 5.8
  * Requires PHP: 7.4
+ *
+ * @package Oblique_AI_Scout
  */
 
 // Prevent direct access.
@@ -20,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants.
-define( 'OBLIQUE_AI_SCOUT_VERSION', '1.0.0' );
+define( 'OBLIQUE_AI_SCOUT_VERSION', '1.0.1' );
 define( 'OBLIQUE_AI_SCOUT_DB_VERSION', '1.0.0' );
 define( 'OBLIQUE_AI_SCOUT_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'OBLIQUE_AI_SCOUT_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -126,7 +127,7 @@ add_action( 'admin_init', 'oblique_ai_scout_maybe_upgrade_db' );
  */
 function oblique_ai_scout_maybe_upgrade_db() {
 	$installed = (string) get_option( 'oblique_ai_scout_db_version', '' );
-	if ( $installed !== OBLIQUE_AI_SCOUT_DB_VERSION ) {
+	if ( OBLIQUE_AI_SCOUT_DB_VERSION !== $installed ) {
 		oblique_ai_scout_create_tables();
 		update_option( 'oblique_ai_scout_db_version', OBLIQUE_AI_SCOUT_DB_VERSION );
 	}
@@ -172,15 +173,35 @@ add_action( 'oblique_ai_scout_daily_cleanup', 'oblique_ai_scout_cleanup_old_data
 function oblique_ai_scout_cleanup_old_data() {
 	global $wpdb;
 
-	$days_to_keep   = (int) apply_filters( 'oblique_ai_scout_days_to_keep', OBLIQUE_AI_SCOUT_CLEANUP_DAYS );
+	$days_to_keep   = max( 1, (int) apply_filters( 'oblique_ai_scout_days_to_keep', OBLIQUE_AI_SCOUT_CLEANUP_DAYS ) );
 	$requests_table = $wpdb->prefix . 'oblique_ai_requests';
+	$hits_table     = $wpdb->prefix . 'oblique_ai_hits';
 
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter
+	// Cut-off in site-local time, matching how hit_at / hit_date are stored.
+	$cutoff = wp_date( 'Y-m-d H:i:s', time() - $days_to_keep * DAY_IN_SECONDS );
+
+	// Delete in batches of 1000 so large tables don't lock; cap the run at 100k rows.
+	for ( $oblique_batch = 0; $oblique_batch < 100; $oblique_batch++ ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter
+		$deleted = $wpdb->query(
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is safe ($wpdb->prefix).
+				"DELETE FROM {$requests_table} WHERE hit_at < %s LIMIT 1000",
+				$cutoff
+			)
+		);
+
+		if ( ! $deleted || $deleted < 1000 ) {
+			break;
+		}
+	}
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter
 	$wpdb->query(
 		$wpdb->prepare(
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is safe ($wpdb->prefix).
-			"DELETE FROM {$requests_table} WHERE hit_at < DATE_SUB(NOW(), INTERVAL %d DAY) LIMIT 1000",
-			$days_to_keep
+			"DELETE FROM {$hits_table} WHERE hit_date < %s",
+			substr( $cutoff, 0, 10 )
 		)
 	);
 }
@@ -202,4 +223,3 @@ function oblique_ai_scout_action_links( $links ) {
 	array_unshift( $links, $dashboard_link );
 	return $links;
 }
-

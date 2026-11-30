@@ -1,7 +1,7 @@
 /**
- * Oblique AI Scout — Admin Dashboard JavaScript
+ * Oblique AI Scout — Admin JavaScript
  *
- * Handles clipboard copy, toast notifications, and select-all checkboxes.
+ * Handles copy-to-clipboard for the cache-exclusion patterns and the toast notice.
  *
  * @package Oblique_AI_Scout
  */
@@ -14,17 +14,7 @@
 		 * Initialize on DOM ready.
 		 */
 		init: function () {
-			this.bindSelectAll();
 			this.bindCopyButton();
-		},
-
-		/**
-		 * Select-all checkbox handler for the log table.
-		 */
-		bindSelectAll: function () {
-			$( '#oblique-select-all' ).on( 'change', function () {
-				$( '.oblique-cb' ).prop( 'checked', this.checked );
-			} );
 		},
 
 		/**
@@ -42,54 +32,42 @@
 					return;
 				}
 
-				var text = el.innerText;
-
 				var onSuccess = function () {
 					ObliqueScout.showToast();
-					btn.innerHTML = '✅ ' + ( obliqueScout.i18n.copied || 'Copied!' );
+					btn.textContent = '✅ ' + ( obliqueScout.i18n.copied || 'Copied!' );
 					setTimeout( function () {
 						btn.innerHTML = orig;
 					}, 2000 );
 				};
 
-				// Modern clipboard API.
+				// The Clipboard API needs a secure context (HTTPS or localhost).
 				if ( navigator.clipboard && window.isSecureContext ) {
-					navigator.clipboard.writeText( text ).then( onSuccess, function () {
-						ObliqueScout.fallbackCopy( text, onSuccess );
+					navigator.clipboard.writeText( el.innerText ).then( onSuccess, function () {
+						ObliqueScout.selectForManualCopy( el );
 					} );
 				} else {
-					ObliqueScout.fallbackCopy( text, onSuccess );
+					ObliqueScout.selectForManualCopy( el );
 				}
 			} );
 		},
 
 		/**
-		 * Fallback copy using a temporary textarea (for HTTP or older browsers).
+		 * Fallback: select the patterns so the user can press Ctrl/Cmd+C.
 		 *
-		 * @param {string}   text     Text to copy.
-		 * @param {Function} callback Called on success.
+		 * Replaces the deprecated document.execCommand( 'copy' ).
+		 *
+		 * @param {HTMLElement} el Element whose text should be selected.
 		 */
-		fallbackCopy: function ( text, callback ) {
-			var textarea = document.createElement( 'textarea' );
-			textarea.value          = text;
-			textarea.style.position = 'fixed';
-			textarea.style.top      = '-9999px';
-			textarea.style.left     = '-9999px';
-			document.body.appendChild( textarea );
-			textarea.focus();
-			textarea.select();
+		selectForManualCopy: function ( el ) {
+			var range     = document.createRange();
+			var selection = window.getSelection();
 
-			try {
-				var ok = document.execCommand( 'copy' );
-				if ( ok && callback ) {
-					callback();
-				}
-			} catch ( err ) {
-				/* eslint-disable-next-line no-alert */
-				alert( obliqueScout.i18n.copyFail || 'Please manually copy the patterns.' );
-			}
+			range.selectNodeContents( el );
+			selection.removeAllRanges();
+			selection.addRange( range );
 
-			document.body.removeChild( textarea );
+			/* eslint-disable-next-line no-alert */
+			window.alert( obliqueScout.i18n.copyFail || 'Please copy the selected patterns manually.' );
 		},
 
 		/**
@@ -101,20 +79,20 @@
 				return;
 			}
 
-			$toast.removeClass( 'oblique-toast--visible' );
+			$toast.removeClass( 'oais-toast--visible' );
 
-			// Force reflow so animation restarts.
-			void $toast[0].offsetWidth;
+			// Force reflow so the animation restarts.
+			void $toast[ 0 ].offsetWidth;
 
-			$toast.addClass( 'oblique-toast--visible' );
+			$toast.addClass( 'oais-toast--visible' );
 
 			setTimeout( function () {
-				$toast.removeClass( 'oblique-toast--visible' );
+				$toast.removeClass( 'oais-toast--visible' );
 			}, 2200 );
 		}
 	};
 
-	$( document ).ready( function () {
+	$( function () {
 		ObliqueScout.init();
 	} );
-} )( jQuery );
+}( jQuery ) );

@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Handle purge action.
 $oblique_purge_notice = '';
-if ( isset( $_POST['oblique_purge'] ) && '1' === $_POST['oblique_purge'] ) {
+if ( isset( $_POST['oblique_purge'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['oblique_purge'] ) ) ) {
 	check_admin_referer( 'oblique_settings_action', 'oblique_settings_nonce' );
 
 	if ( current_user_can( 'manage_options' ) ) {
@@ -47,13 +47,28 @@ $oblique_total_bots     = count( Oblique_Logger::get_logged_bot_names() );
 
 // Bot patterns.
 $oblique_bot_patterns = array(
-	'gptbot', 'chatgpt-user', 'oai-searchbot',
-	'claudebot', 'claude-web', 'claude-searchbot',
-	'perplexitybot', 'google-extended', 'gemini-deep-research',
-	'meta-externalagent', 'meta-externalfetcher',
-	'mistralai-user', 'xai-bot', 'deepseekbot',
-	'bytespider', 'amazonbot', 'applebot-extended',
-	'ccbot', 'diffbot', 'cohere-ai', 'duckassistbot', 'devin',
+	'gptbot',
+	'chatgpt-user',
+	'oai-searchbot',
+	'claudebot',
+	'claude-web',
+	'claude-searchbot',
+	'perplexitybot',
+	'google-extended',
+	'gemini-deep-research',
+	'meta-externalagent',
+	'meta-externalfetcher',
+	'mistralai-user',
+	'xai-bot',
+	'deepseekbot',
+	'bytespider',
+	'amazonbot',
+	'applebot-extended',
+	'ccbot',
+	'diffbot',
+	'cohere-ai',
+	'duckassistbot',
+	'devin',
 );
 ?>
 
@@ -74,6 +89,7 @@ $oblique_bot_patterns = array(
 			</a>
 		</div>
 	</div>
+	<hr class="wp-header-end">
 
 	<?php if ( '' !== $oblique_purge_notice ) : ?>
 		<div class="notice notice-success is-dismissible"><p><?php echo esc_html( $oblique_purge_notice ); ?></p></div>
@@ -185,9 +201,9 @@ $oblique_bot_patterns = array(
 						$oblique_blocked_count = 0;
 						foreach ( $oblique_bot_statuses as $oblique_status ) {
 							if ( 'allowed' === $oblique_status['status'] ) {
-								$oblique_allowed_count++;
+								++$oblique_allowed_count;
 							} elseif ( 'blocked' === $oblique_status['status'] ) {
-								$oblique_blocked_count++;
+								++$oblique_blocked_count;
 							}
 						}
 						?>
@@ -201,7 +217,8 @@ $oblique_bot_patterns = array(
 							</span>
 						</div>
 
-						<?php foreach ( $oblique_bot_statuses as $oblique_bot_name => $oblique_status ) :
+						<?php
+						foreach ( $oblique_bot_statuses as $oblique_bot_name => $oblique_status ) :
 							$oblique_dot_class = 'oais-dot--unknown';
 							if ( 'allowed' === $oblique_status['status'] ) {
 								$oblique_dot_class = 'oais-dot--ok';

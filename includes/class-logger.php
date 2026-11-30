@@ -297,7 +297,14 @@ class Oblique_Logger {
 		$table = self::get_requests_table();
 
 		$ids = array_map( 'absint', $ids );
-		$ids = array_values( array_filter( $ids, function ( $i ) { return $i > 0; } ) );
+		$ids = array_values(
+			array_filter(
+				$ids,
+				function ( $i ) {
+					return $i > 0;
+				}
+			)
+		);
 
 		if ( empty( $ids ) ) {
 			return 0;

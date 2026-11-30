@@ -140,7 +140,8 @@ class Oblique_CSV_Exporter {
 				)
 			);
 
-			if ( 0 === ++$row_count % 1000 && memory_get_usage() > 100 * 1024 * 1024 ) {
+			++$row_count;
+			if ( 0 === $row_count % 1000 && memory_get_usage() > 100 * 1024 * 1024 ) {
 				fputcsv(
 					$output,
 					array(
