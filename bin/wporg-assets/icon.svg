@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Oblique Code mark (from ob-react .logo-mark): tile 32x34 r10 rotated -8deg,
+       two white bars 7 wide, 21 and 14 tall, rotated 24deg. -->
+  <rect width="256" height="256" fill="#e9e0fc"/>
+  <g transform="translate(128 128) rotate(-8) scale(4.6) translate(-16 -17)">
+    <rect width="32" height="34" rx="10" fill="#7042c6"/>
+    <g fill="#fff">
+      <rect x="-3.5" y="-10.5" width="7" height="21" rx="3.5" transform="translate(10.5 17) rotate(24)"/>
+      <rect x="-3.5" y="-7" width="7" height="14" rx="3.5" transform="translate(21.5 20.5) rotate(24)"/>
+    </g>
+  </g>
+</svg>
