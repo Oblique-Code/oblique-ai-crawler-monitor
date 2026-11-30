@@ -157,7 +157,7 @@ third-party developers get them too:
 
 | Free (forever) | Pro |
 | --- | --- |
-| Detection of all bots (list keeps growing) | **Verified bots**: reverse-DNS and published IP-range checks to flag spoofed UAs |
+| Detection of all bots (list keeps growing) | **Verified bots**: published IP ranges, reverse DNS and Web Bot Auth signatures (Google-Agent, Exa, ShapBot, Claude-Agent) to flag spoofed UAs |
 | Dashboard, timeline, leaderboard, 30-day chart | Longer history, comparisons, custom ranges |
 | Content Insights + Discovery Score | Per-post AI visibility reports and recommendations |
 | CSV export | Scheduled email reports (PDF/CSV), white-label (Agency plan) |

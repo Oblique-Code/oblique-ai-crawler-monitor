@@ -43,6 +43,10 @@ Priority: **P0** = blocks growth or trust, **P1** = should ship, **P2** = nice t
   AI crawlers, so either label them "Preview" or move them behind a filter.
 
 ### 1.1.0: Usability & foundations (week ~6)
+- [ ] P1: **Show bot category and status in the UI**: category filter on the dashboard, an
+  "official / reported" marker in the leaderboard and Recent Activity, and a Category column
+  in the CSV export (data already in `Oblique_Bot_Detector::get_bot_info()`).
+- [ ] P1: Wording pass: UI text says "identified as", never "verified" (see docs/bots.md).
 - [ ] P1: **Settings screen using the Settings API**: retention days (7–365), toggle IP storage
   off, choose which content types Content Insights scans.
 - [ ] P1: **Charts from `oblique_ai_hits`** (aggregate table) instead of `COUNT(*)` on raw
