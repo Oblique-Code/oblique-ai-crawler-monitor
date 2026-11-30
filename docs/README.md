@@ -1,6 +1,6 @@
-# Oblique AI Scout — Project Documentation
+# AI Scout — Project Documentation
 
-Internal documentation for maintaining, testing, releasing and growing Oblique AI Scout.
+Internal documentation for maintaining, testing, releasing and growing AI Scout (slug `oblique-ai-scout`).
 These docs live in the Git repository only. They are excluded from the release zip
 (see `.gitattributes` / `.distignore`).
 

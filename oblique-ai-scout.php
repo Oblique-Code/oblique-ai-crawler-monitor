@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name: Oblique AI Scout
+ * Plugin Name: AI Scout - AI Bot & LLM Crawler Monitor
  * Plugin URI:  https://github.com/Oblique-Code/oblique-ai-scout
- * Description: Monitor AI crawler activity on your WordPress site. Detects 56+ bots including GPTBot, ClaudeBot, PerplexityBot, Gemini, and more — all with zero external API calls.
+ * Description: See which AI bots and LLM crawlers visit your site and what they read. Detects 56+ bots including GPTBot, ClaudeBot, PerplexityBot and Gemini, with no external requests.
  * Version:     1.0.1
  * Author:      Oblique Code
  * Author URI:  https://github.com/Oblique-Code
