@@ -22,18 +22,22 @@ AI-powered search engines and content tools are crawling the web at scale. Know 
 
 = Key Features =
 
-* **56+ AI Crawlers** — OpenAI, Anthropic, Google, Meta, Perplexity, Mistral, DeepSeek, xAI, Amazon, and many more
+* **110+ AI bots in 6 categories** — AI training crawlers, AI search crawlers, user-triggered fetchers, browser agents, social preview bots and general-purpose crawlers, each marked official (from the provider's own documentation) or community-reported
 * **Live Dashboard** — Activity timeline, bot leaderboard, and 30-day trend chart in one view
 * **Content Insights** — Discover which pages AI bots haven't found yet, with AI Discovery Scores
 * **CSV Export** — Download your crawler logs any time
 * **robots.txt Checker** — See which bots are allowed or blocked at a glance
 * **Cache Setup Guide** — Auto-detects your caching plugin with exclusion instructions
-* **Privacy First** — IP addresses anonymized, zero external API calls
+* **Privacy First** — IP addresses anonymized or not stored at all (your choice), zero external API calls
 * **Automatic Cleanup** — Daily cron prunes logs older than 90 days
 
 = Supported AI Crawlers =
 
-OpenAI (GPTBot, ChatGPT-User, OAI-SearchBot), Anthropic (ClaudeBot, Claude-Web, Claude-SearchBot), Google (Google-Extended, Gemini, Bard, CloudVertexBot), Meta (Meta-ExternalAgent, FacebookBot), Perplexity, Mistral, DeepSeek, xAI, Amazon (Amazonbot, NovaAct), Apple, ByteDance, Cohere, DuckDuckGo, HuggingFace, Devin, Diffbot, and 25+ more.
+Officially documented by their providers: OpenAI (GPTBot, OAI-SearchBot, ChatGPT-User, OAI-AdsBot), Anthropic (ClaudeBot, Claude-SearchBot, Claude-User, Claude-Agent), Google (Google-CloudVertexBot, Google-GeminiNotebook, Google-Agent), Meta (meta-externalagent, meta-webindexer, meta-externalfetcher, meta-externalads, facebookexternalhit), Perplexity, Mistral, Amazon (Amazonbot, Amzn-SearchBot, Amzn-User, Bedrock), Common Crawl, DuckDuckGo, Ai2, Exa and Parallel.
+
+Plus 80+ community-reported bots, including DeepSeek, xAI, Alibaba, Baidu, ByteDance, Moonshot and Cohere.
+
+The robots.txt checker also covers Google-Extended and Applebot-Extended, which are robots.txt control tokens rather than crawlers.
 
 = How It Works =
 
@@ -54,13 +58,17 @@ OpenAI (GPTBot, ChatGPT-User, OAI-SearchBot), Anthropic (ClaudeBot, Claude-Web, 
 
 No. Detection runs a simple string match on the user agent header — only on frontend requests. No database queries on the frontend beyond the single insert.
 
+= Are the detected bots verified? =
+
+No. AI Scout identifies bots by their user agent, which any client can fake. A visit labelled "GPTBot" means the request said it was GPTBot. Verifying the IP address or signature of a bot is planned for a future version.
+
 = Where does my data go? =
 
 Nowhere. All data stays in your WordPress database. No external APIs, no tracking pixels, no SaaS.
 
 = How long is data retained? =
 
-90 days by default, with daily automatic cleanup. Developers can filter `oblique_ai_scout_days_to_keep` to change this.
+90 days by default. Choose anywhere from 7 to 365 days under AI Scout → Settings; a daily cleanup removes older visits. Developers can also filter `oblique_ai_scout_days_to_keep`.
 
 = Can I export the data? =
 
@@ -83,8 +91,16 @@ This plugin does not connect to any external service. Bot icons are generated lo
 == Changelog ==
 
 = 1.0.1 =
+* New: redesigned dashboard: visit trends against the previous period, visits by bot type, and each bot's category and Official/Reported status.
+* New: redesigned Settings page with a section menu and real settings: how long to keep logs (7–365 days) and whether to store visitor IP addresses.
+* New: 110+ AI bots, each sorted into one of 6 categories (AI training, AI search, user-triggered fetcher, browser agent, social preview, general-purpose).
+* New: every bot is marked official (from the provider's own documentation), legacy, or community-reported.
+* New: officially documented bots added, including Claude-Agent, Google-Agent, Google-GeminiNotebook, Meta's meta-webindexer and meta-externalads, Amazon's Amzn-SearchBot and Amzn-User, MistralAI-Training and MistralAI-Index, ExaSearchBot and ShapBot.
+* Changed: Google-Extended and Applebot-Extended are now only checked in robots.txt, because they never appear as a user agent. Google-NotebookLM is marked as legacy (replaced by Google-GeminiNotebook).
+* Removed: 18 unverifiable or incorrect identifiers, such as "ChatGPT-Browser", "Claude-Code" and "Mistral Le Chat".
+* The robots.txt status list now shows officially documented tokens.
+* The bot count on the dashboard and settings pages is calculated from the actual list.
 * Tested up to WordPress 7.1.
-* Renamed to "AI Scout - AI Bot & LLM Crawler Monitor" (same plugin, settings and data).
 * Fix: daily cleanup removed only 1,000 rows per day, so busy sites kept data far beyond 90 days. It now clears all expired rows (in batches) and also prunes the daily totals table.
 * Fix: 7-day and 30-day dashboard totals were shifted by the site's timezone offset.
 * Fix: "x min ago" times in Recent Activity were wrong on sites not set to UTC.
@@ -114,7 +130,7 @@ This plugin does not connect to any external service. Bot icons are generated lo
 == Upgrade Notice ==
 
 = 1.0.1 =
-Fixes dashboard date ranges on non-UTC sites and confirms compatibility with WordPress 7.1.
+First public release: redesigned dashboard and settings, 110+ AI bots in 6 categories, tested with WordPress 7.1.
 
 = 1.0.0 =
 Initial release.

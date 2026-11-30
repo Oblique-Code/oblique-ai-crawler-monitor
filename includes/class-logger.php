@@ -119,6 +119,52 @@ class Oblique_Logger {
 	}
 
 	/**
+	 * Get request count in a half-open time window [from, to).
+	 *
+	 * @param string $from_dt MySQL datetime (inclusive).
+	 * @param string $to_dt   MySQL datetime (exclusive).
+	 * @return int
+	 */
+	public static function get_total_between( $from_dt, $to_dt ) {
+		global $wpdb;
+		$table = self::get_requests_table();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter
+		$result = $wpdb->get_var(
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from $wpdb->prefix is safe.
+			$wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE hit_at >= %s AND hit_at < %s", $from_dt, $to_dt )
+		);
+
+		return $result ? (int) $result : 0;
+	}
+
+	/**
+	 * Get visit counts per bot since a datetime (all bots, for category totals).
+	 *
+	 * @param string $since_dt MySQL datetime string.
+	 * @return array bot_name => count.
+	 */
+	public static function get_bot_counts_since( $since_dt ) {
+		global $wpdb;
+		$table = self::get_requests_table();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from $wpdb->prefix is safe.
+				"SELECT bot_name, COUNT(*) AS c FROM {$table} WHERE hit_at >= %s GROUP BY bot_name",
+				$since_dt
+			)
+		);
+
+		$counts = array();
+		foreach ( (array) $rows as $row ) {
+			$counts[ (string) $row->bot_name ] = (int) $row->c;
+		}
+		return $counts;
+	}
+
+	/**
 	 * Get total request count (all time).
 	 *
 	 * @return int

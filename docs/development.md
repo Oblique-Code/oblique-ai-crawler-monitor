@@ -142,12 +142,21 @@ The short version:
 
 ## Adding a new bot
 
-1. Add `'needle' => 'Label'` to `get_default_bots()` in `class-bot-detector.php`. This is the
-   single list.
+1. Add `'needle' => array( 'Label', 'category', 'status' )` to `get_bot_registry()` in
+   `class-bot-detector.php`, the single list. Record the source in [bots.md](bots.md); "official"
+   requires the provider's own page.
 2. Put more specific needles **before** generic ones. The first match wins.
 3. If the vendor publishes a robots.txt token, add it to `Oblique_Robots_Checker::$bot_ua_map`.
 4. Nothing to do for the icon. The dashboard shows the first two letters of the label.
 5. Add it to the cache-exclusion pattern list in `views/settings.php` if it is a major crawler.
 6. Record it in the changelog under `Added`.
 
-Use only UA tokens the vendor publishes in its own documentation.
+Use only UA tokens the vendor publishes in its own documentation, or that the community
+[ai.robots.txt](https://github.com/ai-robots-txt/ai.robots.txt) list (`robots.json`) records
+with an operator. Matching is a **substring** test, so never add a generic word (`code`,
+`spider`, `agent`, `dot`…): it would match ordinary browsers. Keep general search crawlers
+(Googlebot, bingbot, Applebot) out; they are not AI-specific.
+
+Before committing, run the shadowing and false-positive checks: every needle lowercase, no
+earlier needle contained in a later one, and none matching normal Chrome, Safari, Firefox,
+Edge, Googlebot or bingbot user agents.

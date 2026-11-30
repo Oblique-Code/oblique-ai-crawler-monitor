@@ -2,7 +2,7 @@
 /**
  * Plugin Name: AI Scout - AI Bot & LLM Crawler Monitor
  * Plugin URI:  https://github.com/Oblique-Code/oblique-ai-scout
- * Description: See which AI bots and LLM crawlers visit your site and what they read. Detects 56+ bots including GPTBot, ClaudeBot, PerplexityBot and Gemini, with no external requests.
+ * Description: See which AI bots and LLM crawlers visit your site and what they read. Identifies 110+ AI bots, including GPTBot, ClaudeBot, PerplexityBot and Google-Agent, with no external requests.
  * Version:     1.0.1
  * Author:      Oblique Code
  * Author URI:  https://github.com/Oblique-Code
@@ -173,7 +173,8 @@ add_action( 'oblique_ai_scout_daily_cleanup', 'oblique_ai_scout_cleanup_old_data
 function oblique_ai_scout_cleanup_old_data() {
 	global $wpdb;
 
-	$days_to_keep   = max( 1, (int) apply_filters( 'oblique_ai_scout_days_to_keep', OBLIQUE_AI_SCOUT_CLEANUP_DAYS ) );
+	$settings       = Oblique_Admin_Page::get_settings();
+	$days_to_keep   = max( 1, (int) apply_filters( 'oblique_ai_scout_days_to_keep', (int) $settings['retention_days'] ) );
 	$requests_table = $wpdb->prefix . 'oblique_ai_requests';
 	$hits_table     = $wpdb->prefix . 'oblique_ai_hits';
 

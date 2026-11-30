@@ -104,6 +104,7 @@ These are a public contract. Renaming or removing one is a **breaking change** (
 | Filter | Args | Default | Use |
 | --- | --- | --- | --- |
 | `oblique_ai_scout_bot_list` | `array $bots` (needle ⇒ label) | built-in list | add/remove detected bots |
+| `oblique_ai_scout_bot_info` | `array $info, string $bot_name` | registry | change a bot's category/status |
 | `oblique_ai_scout_days_to_keep` | `int $days` | `90` | change retention |
 | `oblique_ai_scout_blindspot_post_args` | `array $args` | posts + pages | change which content is analysed |
 | `oblique_ai_scout_discovery_score` | `int $score, WP_Post $post` | computed | adjust Discovery Score |

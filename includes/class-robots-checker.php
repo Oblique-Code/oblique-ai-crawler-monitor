@@ -19,32 +19,38 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Oblique_Robots_Checker {
 
 	/**
-	 * Mapping of bot display names to their robots.txt user-agent directives.
+	 * Tokens shown in the robots.txt status list: display name => token.
 	 *
-	 * Only includes major bots that typically have robots.txt rules.
+	 * Officially documented tokens (see docs/bots.md), plus Bytespider for its reach.
+	 * Google-Extended and Applebot-Extended are robots.txt-only control tokens: they are
+	 * never sent as a User-Agent, so they appear here but not in the bot detector.
 	 *
 	 * @var array
 	 */
 	private static $bot_ua_map = array(
-		'GPTBot'             => 'GPTBot',
-		'ChatGPT-User'       => 'ChatGPT-User',
-		'OAI-SearchBot'      => 'OAI-SearchBot',
-		'ClaudeBot'          => 'ClaudeBot',
-		'Claude-Web'         => 'Claude-Web',
-		'Anthropic-AI'       => 'Anthropic-AI',
-		'PerplexityBot'      => 'PerplexityBot',
-		'Google-Extended'    => 'Google-Extended',
-		'Gemini-AI'          => 'Gemini-AI',
-		'Bytespider'         => 'Bytespider',
-		'CCBot'              => 'CCBot',
-		'Amazonbot'          => 'Amazonbot',
-		'Applebot-Extended'  => 'Applebot-Extended',
-		'Meta-ExternalAgent' => 'Meta-ExternalAgent',
-		'xAI-Bot'            => 'xAI-Bot',
-		'DeepSeekBot'        => 'DeepSeekBot',
-		'Diffbot'            => 'Diffbot',
-		'FacebookBot'        => 'FacebookBot',
-		'Cohere-AI'          => 'Cohere-AI',
+		'GPTBot'                => 'GPTBot',
+		'OAI-SearchBot'         => 'OAI-SearchBot',
+		'ChatGPT-User'          => 'ChatGPT-User',
+		'ClaudeBot'             => 'ClaudeBot',
+		'Claude-SearchBot'      => 'Claude-SearchBot',
+		'Claude-User'           => 'Claude-User',
+		'PerplexityBot'         => 'PerplexityBot',
+		'Perplexity-User'       => 'Perplexity-User',
+		'Google-Extended'       => 'Google-Extended',
+		'Google-CloudVertexBot' => 'Google-CloudVertexBot',
+		'Applebot-Extended'     => 'Applebot-Extended',
+		'Amazonbot'             => 'Amazonbot',
+		'Amzn-SearchBot'        => 'Amzn-SearchBot',
+		'Meta-ExternalAgent'    => 'Meta-ExternalAgent',
+		'Meta-WebIndexer'       => 'Meta-WebIndexer',
+		'MistralAI-Training'    => 'MistralAI-Training',
+		'MistralAI-Index'       => 'MistralAI-Index',
+		'CCBot'                 => 'CCBot',
+		'DuckAssistBot'         => 'DuckAssistBot',
+		'AI2Bot'                => 'AI2Bot',
+		'ExaSearchBot'          => 'ExaSearchBot',
+		'ShapBot'               => 'ShapBot',
+		'Bytespider'            => 'Bytespider',
 	);
 
 	/**
@@ -205,6 +211,15 @@ class Oblique_Robots_Checker {
 		}
 
 		return $statuses;
+	}
+
+	/**
+	 * Control tokens that exist only in robots.txt (never sent as a User-Agent).
+	 *
+	 * @return array
+	 */
+	public static function get_control_tokens() {
+		return array( 'Google-Extended', 'Applebot-Extended' );
 	}
 
 	/**

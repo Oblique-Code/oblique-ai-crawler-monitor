@@ -6,6 +6,7 @@ These docs live in the Git repository only. They are excluded from the release z
 
 | Document | Read it when you… |
 | --- | --- |
+| [bots.md](bots.md) | add, verify or recategorise a bot; sources for every official token |
 | [architecture.md](architecture.md) | need to understand how the plugin works: files, request flow, database, hooks |
 | [development.md](development.md) | set up a dev environment or write code (WordPress guidelines, security, no-deprecated policy) |
 | [testing.md](testing.md) | test against a new WordPress/PHP version or before a release |
