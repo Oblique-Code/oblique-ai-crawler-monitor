@@ -70,8 +70,9 @@ class Oblique_Bot_Detector {
 			$path = '/';
 		}
 
-		// Resolve IP address (best-effort through proxies).
-		$ip = self::resolve_ip();
+		// Resolve IP address (best-effort through proxies), unless the site opted out.
+		$settings = Oblique_Admin_Page::get_settings();
+		$ip       = 'none' === $settings['ip_mode'] ? '' : self::resolve_ip();
 
 		Oblique_Logger::log_hit( $bot_name, $path, $user_agent, $ip );
 	}
@@ -195,85 +196,262 @@ class Oblique_Bot_Detector {
 	}
 
 	/**
+	 * Number of bot signatures currently detected (after the bot list filter).
+	 *
+	 * @return int
+	 */
+	public static function get_bot_count() {
+		/** This filter is documented in includes/class-bot-detector.php */
+		return count( (array) apply_filters( 'oblique_ai_scout_bot_list', self::get_default_bots() ) );
+	}
+
+	/**
 	 * Default bot signatures: lowercase needle => display label.
+	 *
+	 * Derived from get_bot_registry(); this is the shape the oblique_ai_scout_bot_list
+	 * filter has always received.
 	 *
 	 * @return array
 	 */
 	private static function get_default_bots() {
+		return array_map(
+			function ( $entry ) {
+				return $entry[0];
+			},
+			self::get_bot_registry()
+		);
+	}
+
+	/**
+	 * Category and verification status for a bot label.
+	 *
+	 * Categories: training, search, user (user-triggered fetcher), agent (browser agent),
+	 * preview (social/link preview), general (general-purpose crawler).
+	 * Status: official (documented by the provider), legacy (formerly documented),
+	 * reported (community-reported only), custom (added through the bot list filter).
+	 *
+	 * A user agent can be spoofed, so a match identifies what a request claims to be,
+	 * not a verified bot.
+	 *
+	 * @param string $bot_name Bot label, e.g. "GPTBot".
+	 * @return array { @type string $category, @type string $status }
+	 */
+	public static function get_bot_info( $bot_name ) {
+		static $by_label = null;
+		if ( null === $by_label ) {
+			$by_label = array();
+			foreach ( self::get_bot_registry() as $entry ) {
+				$by_label[ $entry[0] ] = array(
+					'category' => $entry[1],
+					'status'   => $entry[2],
+				);
+			}
+		}
+
+		$info = isset( $by_label[ $bot_name ] ) ? $by_label[ $bot_name ] : array(
+			'category' => 'other',
+			'status'   => 'custom',
+		);
+
+		/**
+		 * Filter a bot's category and verification status.
+		 *
+		 * @param array  $info     Array with 'category' and 'status'.
+		 * @param string $bot_name Bot label.
+		 */
+		return (array) apply_filters( 'oblique_ai_scout_bot_info', $info, $bot_name );
+	}
+
+	/**
+	 * Lowercase user-agent needles, optionally only those with the given statuses.
+	 *
+	 * @param array $statuses e.g. array( 'official', 'legacy' ); empty for all.
+	 * @return array
+	 */
+	public static function get_needles( $statuses = array() ) {
+		$needles = array();
+		foreach ( self::get_bot_registry() as $needle => $entry ) {
+			if ( empty( $statuses ) || in_array( $entry[2], $statuses, true ) ) {
+				$needles[] = $needle;
+			}
+		}
+		return $needles;
+	}
+
+	/**
+	 * Count of registry entries per status.
+	 *
+	 * @return array status => count.
+	 */
+	public static function get_status_counts() {
+		$counts = array(
+			'official' => 0,
+			'legacy'   => 0,
+			'reported' => 0,
+		);
+		foreach ( self::get_bot_registry() as $entry ) {
+			++$counts[ $entry[2] ];
+		}
+		return $counts;
+	}
+
+	/**
+	 * Translated names for the bot categories.
+	 *
+	 * @return array category key => label.
+	 */
+	public static function get_category_labels() {
 		return array(
-			// OpenAI.
-			'gptbot'                => 'GPTBot',
-			'chatgpt-user'          => 'ChatGPT-User',
-			'chatgpt-browser'       => 'ChatGPT-Browser',
-			'oai-searchbot'         => 'OAI-SearchBot',
-			// Anthropic.
-			'claudebot'             => 'ClaudeBot',
-			'claude-web'            => 'Claude-Web',
-			'claude-searchbot'      => 'Claude-SearchBot',
-			'claude-user'           => 'Claude-User',
-			'anthropic-ai'          => 'Anthropic-AI',
-			// Perplexity.
-			'perplexitybot'         => 'PerplexityBot',
-			'perplexity-user'       => 'Perplexity-User',
-			// Google.
-			'google-extended'       => 'Google-Extended',
-			'google-cloudvertexbot' => 'Google-CloudVertexBot',
-			'googleagent-mariner'   => 'GoogleAgent-Mariner',
-			'gemini-deep-research'  => 'Gemini-Deep-Research',
-			'gemini-ai'             => 'Gemini-AI',
-			'bard-ai'               => 'Bard-AI',
-			'apis-google'           => 'APIs-Google',
-			// Meta.
-			'meta-externalagent'    => 'Meta-ExternalAgent',
-			'meta-externalfetcher'  => 'Meta-ExternalFetcher',
-			'facebookexternalhit'   => 'FacebookExternalHit',
-			'facebookbot'           => 'FacebookBot',
-			'linkedinbot'           => 'LinkedInBot',
-			// Mistral.
-			'mistralai-user'        => 'MistralAI-User',
-			'mistral le chat'       => 'Mistral-Le-Chat',
-			// xAI / Grok.
-			'xai-bot'               => 'xAI-Bot',
-			// DeepSeek.
-			'deepseekbot'           => 'DeepSeekBot',
-			// ByteDance.
-			'bytespider'            => 'Bytespider',
-			// Amazon.
-			'amazonbot'             => 'Amazonbot',
-			'novaact'               => 'NovaAct',
-			// Apple.
-			'applebot-extended'     => 'Applebot-Extended',
-			// Common Crawl.
-			'ccbot'                 => 'CCBot',
-			// Search & AI aggregators.
-			'omgilibot'             => 'Omgilibot',
-			'omgili'                => 'Omgili',
-			'youbot'                => 'YouBot',
-			'timpibot'              => 'Timpibot',
-			'diffbot'               => 'Diffbot',
-			'ai2bot'                => 'AI2Bot',
-			'cohere-ai'             => 'Cohere-AI',
-			'cohere-command'        => 'Cohere-Command',
-			'duckassistbot'         => 'DuckAssistBot',
-			'andibot'               => 'Andibot',
-			'pangubot'              => 'PanguBot',
-			'petalbot'              => 'PetalBot',
-			// Infrastructure & tools.
-			'devin'                 => 'Devin',
-			'linerbot'              => 'LinerBot',
-			'qualifiedbot'          => 'QualifiedBot',
-			'proratainc'            => 'ProRataInc',
-			'firecrawlagent'        => 'FirecrawlAgent',
-			'huggingface-bot'       => 'HuggingFace-Bot',
-			'character-ai'          => 'Character-AI',
-			'groq-bot'              => 'Groq-Bot',
-			'together-bot'          => 'Together-Bot',
-			'replicate-bot'         => 'Replicate-Bot',
-			'runpod-bot'            => 'RunPod-Bot',
-			'brightbot'             => 'BrightBot',
-			'webzio-extended'       => 'Webzio-Extended',
-			'imagesiftbot'          => 'ImagesiftBot',
-			'bigsur.ai'             => 'BigSur-AI',
+			'training' => __( 'AI training crawler', 'oblique-ai-scout' ),
+			'search'   => __( 'AI search crawler', 'oblique-ai-scout' ),
+			'user'     => __( 'User-triggered fetcher', 'oblique-ai-scout' ),
+			'agent'    => __( 'Browser agent', 'oblique-ai-scout' ),
+			'preview'  => __( 'Social preview bot', 'oblique-ai-scout' ),
+			'general'  => __( 'General-purpose crawler', 'oblique-ai-scout' ),
+			'other'    => __( 'Other', 'oblique-ai-scout' ),
+		);
+	}
+
+	/**
+	 * Every detected user-agent signature: lowercase needle => array( label, category, status ).
+	 *
+	 * Matching is a case-insensitive substring test and the first match wins, so a needle
+	 * must come before any shorter needle it contains. Sources for every "official" entry
+	 * are listed in docs/bots.md. robots.txt-only control tokens (Google-Extended,
+	 * Applebot-Extended) never appear in a request and live in Oblique_Robots_Checker.
+	 *
+	 * @return array
+	 */
+	private static function get_bot_registry() {
+		return array(
+			// OpenAI — https://developers.openai.com/api/docs/bots.
+			'gptbot'                       => array( 'GPTBot', 'training', 'official' ),
+			'oai-searchbot'                => array( 'OAI-SearchBot', 'search', 'official' ),
+			'chatgpt-user'                 => array( 'ChatGPT-User', 'user', 'official' ),
+			'oai-adsbot'                   => array( 'OAI-AdsBot', 'general', 'official' ),
+			// Anthropic — support.claude.com articles 8896518 (crawlers) and 18234133 (hosted browsers).
+			'claudebot'                    => array( 'ClaudeBot', 'training', 'official' ),
+			'claude-searchbot'             => array( 'Claude-SearchBot', 'search', 'official' ),
+			'claude-user'                  => array( 'Claude-User', 'user', 'official' ),
+			'claude-agent'                 => array( 'Claude-Agent', 'agent', 'official' ),
+			'claude-web'                   => array( 'Claude-Web', 'user', 'legacy' ),
+			'anthropic-ai'                 => array( 'Anthropic-AI', 'training', 'legacy' ),
+			// Perplexity — https://docs.perplexity.ai/guides/bots.
+			'perplexitybot'                => array( 'PerplexityBot', 'search', 'official' ),
+			'perplexity-user'              => array( 'Perplexity-User', 'user', 'official' ),
+			// Google — https://developers.google.com/crawling/docs/crawlers-fetchers/ (Google-Extended is robots.txt-only: see Oblique_Robots_Checker).
+			'google-cloudvertexbot'        => array( 'Google-CloudVertexBot', 'search', 'official' ),
+			'google-gemininotebook'        => array( 'Google-GeminiNotebook', 'user', 'official' ),
+			'google-notebooklm'            => array( 'Google-NotebookLM', 'user', 'legacy' ),
+			'google-agent'                 => array( 'Google-Agent', 'agent', 'official' ),
+			'googleagent-mariner'          => array( 'GoogleAgent-Mariner', 'agent', 'reported' ),
+			'googleagent-urlcontext'       => array( 'GoogleAgent-URLContext', 'user', 'reported' ),
+			'gemini-deep-research'         => array( 'Gemini-Deep-Research', 'user', 'reported' ),
+			'google-gemini-cli'            => array( 'Google-Gemini-CLI', 'user', 'reported' ),
+			'google-firebase'              => array( 'Google-Firebase', 'user', 'reported' ),
+			// Meta — https://developers.facebook.com/docs/sharing/webmasters/web-crawlers.
+			'meta-externalagent'           => array( 'Meta-ExternalAgent', 'training', 'official' ),
+			'meta-webindexer'              => array( 'Meta-WebIndexer', 'search', 'official' ),
+			'meta-externalfetcher'         => array( 'Meta-ExternalFetcher', 'user', 'official' ),
+			'meta-externalads'             => array( 'Meta-ExternalAds', 'general', 'official' ),
+			'facebookexternalhit'          => array( 'FacebookExternalHit', 'preview', 'official' ),
+			'facebookbot'                  => array( 'FacebookBot', 'training', 'legacy' ),
+			// Mistral — https://docs.mistral.ai/robots.
+			'mistralai-training'           => array( 'MistralAI-Training', 'training', 'official' ),
+			'mistralai-index'              => array( 'MistralAI-Index', 'search', 'official' ),
+			'mistralai-user'               => array( 'MistralAI-User', 'user', 'official' ),
+			// Amazon — https://developer.amazon.com/amazonbot and AWS Bedrock web crawler docs.
+			'amazonbot'                    => array( 'Amazonbot', 'general', 'official' ),
+			'amzn-searchbot'               => array( 'Amzn-SearchBot', 'search', 'official' ),
+			'amzn-user'                    => array( 'Amzn-User', 'user', 'official' ),
+			'bedrockbot'                   => array( 'bedrockbot', 'search', 'official' ),
+			'novaact'                      => array( 'NovaAct', 'agent', 'reported' ),
+			'amazonbuyforme'               => array( 'AmazonBuyForMe', 'agent', 'reported' ),
+			'amazon-qbusiness'             => array( 'Amazon-QBusiness', 'search', 'reported' ),
+			'amazon-kendra'                => array( 'Amazon-Kendra', 'search', 'reported' ),
+			// Other providers with official crawler pages.
+			'ccbot'                        => array( 'CCBot', 'general', 'official' ),
+			'duckassistbot'                => array( 'DuckAssistBot', 'search', 'official' ),
+			'ai2bot-dolma'                 => array( 'Ai2Bot-Dolma', 'training', 'reported' ),
+			'ai2bot-deepresearcheval'      => array( 'AI2Bot-DeepResearchEval', 'user', 'reported' ),
+			'ai2bot'                       => array( 'AI2Bot', 'training', 'official' ),
+			'exasearchbot'                 => array( 'ExaSearchBot', 'search', 'official' ),
+			'exauser'                      => array( 'ExaUser', 'user', 'official' ),
+			'exabot'                       => array( 'ExaBot', 'search', 'reported' ),
+			'shap-user'                    => array( 'Shap-User', 'user', 'reported' ),
+			'shapbot'                      => array( 'ShapBot', 'search', 'official' ),
+			// Reported by the community list ai.robots.txt (no official page found).
+			'xai-grok'                     => array( 'xAI-Grok', 'search', 'reported' ),
+			'grokbot'                      => array( 'GrokBot', 'search', 'reported' ),
+			'grokappandroid'               => array( 'GrokAppAndroid', 'user', 'reported' ),
+			'kimi-searchbot'               => array( 'Kimi-SearchBot', 'search', 'reported' ),
+			'kimi-agent'                   => array( 'Kimi-Agent', 'agent', 'reported' ),
+			'kimi-user'                    => array( 'Kimi-User', 'user', 'reported' ),
+			'kimibot'                      => array( 'KimiBot', 'training', 'reported' ),
+			'moonshotbot'                  => array( 'MoonshotBot', 'training', 'reported' ),
+			'qwenbot'                      => array( 'QwenBot', 'training', 'reported' ),
+			'tongyibot'                    => array( 'TongyiBot', 'user', 'reported' ),
+			'erniebot'                     => array( 'ERNIEBot', 'training', 'reported' ),
+			'yiyanbot'                     => array( 'YiyanBot', 'user', 'reported' ),
+			'hunyuan'                      => array( 'Hunyuan', 'training', 'reported' ),
+			'yandexadditional'             => array( 'YandexAdditional', 'training', 'reported' ),
+			'yibot'                        => array( 'YiBot', 'training', 'reported' ),
+			'minimaxagent'                 => array( 'MiniMaxAgent', 'agent', 'reported' ),
+			'deepseekbot'                  => array( 'DeepSeekBot', 'training', 'reported' ),
+			'bytespider'                   => array( 'Bytespider', 'training', 'reported' ),
+			'doubaobot'                    => array( 'DoubaoBot', 'search', 'reported' ),
+			'tiktokspider'                 => array( 'TikTokSpider', 'training', 'reported' ),
+			'omgilibot'                    => array( 'Omgilibot', 'general', 'reported' ),
+			'omgili'                       => array( 'Omgili', 'general', 'reported' ),
+			'youbot'                       => array( 'YouBot', 'search', 'reported' ),
+			'timpibot'                     => array( 'Timpibot', 'training', 'reported' ),
+			'diffbot-user'                 => array( 'Diffbot-User', 'user', 'reported' ),
+			'diffbot'                      => array( 'Diffbot', 'general', 'reported' ),
+			'cohere-training-data-crawler' => array( 'Cohere-Training-Data-Crawler', 'training', 'reported' ),
+			'cohere-ai'                    => array( 'Cohere-AI', 'training', 'reported' ),
+			'andibot'                      => array( 'Andibot', 'search', 'reported' ),
+			'pangubot'                     => array( 'PanguBot', 'training', 'reported' ),
+			'petalbot'                     => array( 'PetalBot', 'general', 'reported' ),
+			'devin'                        => array( 'Devin', 'agent', 'reported' ),
+			'linerbot'                     => array( 'LinerBot', 'user', 'reported' ),
+			'qualifiedbot'                 => array( 'QualifiedBot', 'user', 'reported' ),
+			'firecrawlagent'               => array( 'FirecrawlAgent', 'general', 'reported' ),
+			'brightbot'                    => array( 'BrightBot', 'training', 'reported' ),
+			'webzio-extended'              => array( 'Webzio-Extended', 'training', 'reported' ),
+			'imagesiftbot'                 => array( 'ImagesiftBot', 'training', 'reported' ),
+			'bigsur.ai'                    => array( 'BigSur-AI', 'training', 'reported' ),
+			'phindbot'                     => array( 'PhindBot', 'user', 'reported' ),
+			'tavilybot'                    => array( 'TavilyBot', 'search', 'reported' ),
+			'bravebot'                     => array( 'Bravebot', 'search', 'reported' ),
+			'kagi-fetcher'                 => array( 'Kagi-Fetcher', 'user', 'reported' ),
+			'linkupbot'                    => array( 'LinkupBot', 'search', 'reported' ),
+			'keenablebot'                  => array( 'KeenableBot', 'search', 'reported' ),
+			'iaskspider'                   => array( 'iAskSpider', 'search', 'reported' ),
+			'iaskbot'                      => array( 'iAskBot', 'search', 'reported' ),
+			'cloudflare-autorag'           => array( 'Cloudflare-AutoRAG', 'search', 'reported' ),
+			'azureai-searchbot'            => array( 'AzureAI-SearchBot', 'search', 'reported' ),
+			'manus-user'                   => array( 'Manus-User', 'agent', 'reported' ),
+			'elevenlabsbot'                => array( 'ElevenlabsBot', 'user', 'reported' ),
+			'elevenlabscrawler'            => array( 'ElevenlabsCrawler', 'training', 'reported' ),
+			'atlassian-bot'                => array( 'Atlassian-Bot', 'search', 'reported' ),
+			'klaviyoaibot'                 => array( 'KlaviyoAIBot', 'user', 'reported' ),
+			'laiondownloader'              => array( 'LAIONDownloader', 'training', 'reported' ),
+			'img2dataset'                  => array( 'img2dataset', 'training', 'reported' ),
+			'icc-crawler'                  => array( 'ICC-Crawler', 'training', 'reported' ),
+			'velenpublicwebcrawler'        => array( 'VelenPublicWebCrawler', 'general', 'reported' ),
+			'friendlycrawler'              => array( 'FriendlyCrawler', 'training', 'reported' ),
+			'sbintuitionsbot'              => array( 'SBIntuitionsBot', 'training', 'reported' ),
+			'cotoyogi'                     => array( 'Cotoyogi', 'training', 'reported' ),
+			'reflectionbot'                => array( 'Reflectionbot', 'training', 'reported' ),
+			'panscient'                    => array( 'Panscient', 'general', 'reported' ),
+			'crawl4ai'                     => array( 'Crawl4AI', 'general', 'reported' ),
+			'scrybot'                      => array( 'ScryBot', 'user', 'reported' ),
+			'echoboxbot'                   => array( 'EchoboxBot', 'general', 'reported' ),
+			'factset_spyderbot'            => array( 'Factset_spyderbot', 'training', 'reported' ),
+			'isscyberriskcrawler'          => array( 'ISSCyberRiskCrawler', 'training', 'reported' ),
+			'semrushbot-ocob'              => array( 'SemrushBot-OCOB', 'user', 'reported' ),
+			'semrushbot-swa'               => array( 'SemrushBot-SWA', 'user', 'reported' ),
+			'quillbot'                     => array( 'QuillBot', 'user', 'reported' ),
 		);
 	}
 

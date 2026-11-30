@@ -31,7 +31,95 @@ class Oblique_Admin_Page {
 	 */
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'register_menus' ) );
+		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
+		add_filter( 'admin_body_class', array( __CLASS__, 'body_class' ) );
+	}
+
+	/**
+	 * Default values for the saved settings.
+	 *
+	 * @return array
+	 */
+	public static function default_settings() {
+		return array(
+			'retention_days' => OBLIQUE_AI_SCOUT_CLEANUP_DAYS,
+			'ip_mode'        => 'anonymize',
+		);
+	}
+
+	/**
+	 * Saved settings merged over the defaults.
+	 *
+	 * @return array { @type int $retention_days, @type string $ip_mode }
+	 */
+	public static function get_settings() {
+		$saved = get_option( 'oblique_ai_scout_settings', array() );
+		return wp_parse_args( is_array( $saved ) ? $saved : array(), self::default_settings() );
+	}
+
+	/**
+	 * Register the plugin's single option with the Settings API.
+	 *
+	 * @return void
+	 */
+	public static function register_settings() {
+		register_setting(
+			'oblique_ai_scout',
+			'oblique_ai_scout_settings',
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => array( __CLASS__, 'sanitize_settings' ),
+				'default'           => self::default_settings(),
+				'show_in_rest'      => false,
+			)
+		);
+	}
+
+	/**
+	 * Sanitize the settings array before it is saved.
+	 *
+	 * @param mixed $input Raw submitted value.
+	 * @return array
+	 */
+	public static function sanitize_settings( $input ) {
+		$input = is_array( $input ) ? $input : array();
+		$clean = self::default_settings();
+
+		if ( isset( $input['retention_days'] ) ) {
+			$clean['retention_days'] = min( 365, max( 7, absint( $input['retention_days'] ) ) );
+		}
+		if ( isset( $input['ip_mode'] ) && in_array( $input['ip_mode'], array( 'anonymize', 'none' ), true ) ) {
+			$clean['ip_mode'] = $input['ip_mode'];
+		}
+
+		return $clean;
+	}
+
+	/**
+	 * Add a body class on the plugin's own screens (for the page background).
+	 *
+	 * @param string $classes Space-separated admin body classes.
+	 * @return string
+	 */
+	public static function body_class( $classes ) {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( $screen && in_array( $screen->id, self::screen_ids(), true ) ) {
+			$classes .= ' oais-screen';
+		}
+		return $classes;
+	}
+
+	/**
+	 * Hook suffixes / screen IDs of the plugin's admin pages.
+	 *
+	 * @return array
+	 */
+	private static function screen_ids() {
+		return array(
+			'toplevel_page_oblique-ai-scout',
+			'ai-scout_page_oblique-ai-scout-settings',
+		);
 	}
 
 	/**
@@ -79,12 +167,7 @@ class Oblique_Admin_Page {
 	 * @return void
 	 */
 	public static function enqueue_assets( $hook ) {
-		$our_pages = array(
-			'toplevel_page_oblique-ai-scout',
-			'ai-scout_page_oblique-ai-scout-settings',
-		);
-
-		if ( ! in_array( $hook, $our_pages, true ) ) {
+		if ( ! in_array( $hook, self::screen_ids(), true ) ) {
 			return;
 		}
 
@@ -111,7 +194,7 @@ class Oblique_Admin_Page {
 				'nonce'   => wp_create_nonce( 'oblique_ai_scout_nonce' ),
 				'i18n'    => array(
 					'copied'        => __( 'Copied to clipboard!', 'oblique-ai-scout' ),
-					'copyFail'      => __( 'Please manually select and copy the patterns above.', 'oblique-ai-scout' ),
+					'copyFail'      => __( 'Press Ctrl+C (Cmd+C on Mac) to copy the selected patterns.', 'oblique-ai-scout' ),
 					'confirmDelete' => __( 'Delete selected entries?', 'oblique-ai-scout' ),
 					'confirmPurge'  => __( 'Permanently delete ALL log data? This cannot be undone.', 'oblique-ai-scout' ),
 				),
