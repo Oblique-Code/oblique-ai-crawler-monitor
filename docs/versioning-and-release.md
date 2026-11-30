@@ -63,9 +63,9 @@ Rules:
 □ 6. composer lint
 □ 7. bin/build-zip.sh  →  compatibility pass + manual QA on the zip (docs/testing.md)
 □ 8. Plugin Check on the zip: "No errors found"
-□ 9. git commit -m "chore(release): x.y.z" && git tag -a vx.y.z -m "x.y.z" && git push --follow-tags
-□ 10. Deploy to WordPress.org SVN (below)
-□ 11. GitHub Release from the tag; attach the zip; paste the changelog section
+□ 9. Open a PR, CI green, merge to main
+□ 10. GitHub → Releases → new release, tag vx.y.z on main, paste changelog → Publish
+□ 11. deploy.yml pushes to WordPress.org SVN and attaches the zip (watch the Actions tab)
 □ 12. Within 24h: check the WP.org support forum and the debug logs of a real site
 ```
 
@@ -105,14 +105,33 @@ https://plugins.svn.wordpress.org/oblique-ai-scout/
                   icon-256x256.png, screenshot-1.png … (NOT inside the plugin zip)
 ```
 
-### Option A: automated (recommended)
+### Option A: automated (set up, recommended)
 
-Add `.github/workflows/deploy.yml` using
-[`10up/action-wordpress-plugin-deploy`](https://github.com/10up/action-wordpress-plugin-deploy),
-triggered on `push: tags: ['v*']`, with repository secrets `SVN_USERNAME` and `SVN_PASSWORD`.
-It respects `.distignore`, syncs `trunk/`, creates `tags/x.y.z/`, and can sync `assets/` from a
-`.wordpress-org/` folder. Add `10up/action-wordpress-plugin-asset-update` to push readme or
-asset-only changes without a release.
+`.github/workflows/deploy.yml` deploys automatically when a **GitHub Release is published**:
+
+1. Checks that the release tag (`v1.0.2` → `1.0.2`), the plugin `Version:` and the readme
+   `Stable tag:` all match. It stops if they don't.
+2. Uses [`10up/action-wordpress-plugin-deploy`](https://github.com/10up/action-wordpress-plugin-deploy)
+   to copy the files (minus `.distignore`) to SVN `trunk/`, create `tags/1.0.2/`, and sync
+   `.wordpress-org/` to SVN `assets/`.
+3. Attaches the generated zip to the GitHub Release.
+
+**One-time setup** (after the plugin is approved and the SVN repo exists):
+- GitHub → repo **Settings → Secrets and variables → Actions → New repository secret**:
+  - `SVN_USERNAME`: your WordPress.org username (one with commit access to the plugin)
+  - `SVN_PASSWORD`: your **SVN password**. This is not your login password. Create it at
+    profiles.wordpress.org → Edit Profile → **Account & Security** → SVN password.
+- Optional: Actions → "Deploy to WordPress.org" → **Run workflow** with *dry run* ticked, to
+  test the credentials and see what would change without committing.
+
+**Releasing:** finish the checklist steps 1–9 (merged to `main`), then on GitHub go to
+**Releases → Draft a new release**, create the tag `vX.Y.Z` on `main`, paste the changelog
+section, and click **Publish**. The workflow does the rest. Watch it in the Actions tab;
+WordPress.org shows the update within about 15 minutes.
+
+**Plugin directory images** go in `.wordpress-org/` (never in the zip): `icon-128x128.png`,
+`icon-256x256.png` (or `icon.svg`), `banner-772x250.png`, `banner-1544x500.png`,
+`screenshot-1.png` … `screenshot-3.png` (numbered to match the readme's `== Screenshots ==`).
 
 ### Option B: manual
 
