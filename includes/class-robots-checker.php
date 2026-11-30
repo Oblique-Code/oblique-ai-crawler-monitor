@@ -122,61 +122,74 @@ class Oblique_Robots_Checker {
 	}
 
 	/**
-	 * Parse robots.txt content to determine if a user agent is blocked.
+	 * Parse robots.txt content to determine if a user agent is blocked from the whole site.
+	 *
+	 * Follows RFC 9309 grouping: consecutive User-agent lines share one group; a bot
+	 * obeys the group(s) naming it, or the "*" group if none does. "Blocked" means
+	 * the group disallows "/" without also allowing "/" (on equal length, Allow wins).
 	 *
 	 * @param string $content   robots.txt content.
-	 * @param string $target_ua User agent string to check.
+	 * @param string $target_ua User agent token to check.
 	 * @return bool True if blocked, false if allowed.
 	 */
 	private static function parse_robots_txt( $content, $target_ua ) {
-		$lines = explode( "\n", $content );
+		$target       = strtolower( trim( $target_ua ) );
+		$groups       = array();
+		$in_ua_header = false;
 
-		$found_match = false;
-		$is_blocked  = false;
-
-		foreach ( $lines as $line ) {
-			$line = trim( $line );
-
-			// Skip empty lines and comments.
-			if ( '' === $line || 0 === strpos( $line, '#' ) ) {
+		foreach ( preg_split( '/\r\n|\r|\n/', (string) $content ) as $line ) {
+			$line = trim( (string) preg_replace( '/#.*$/', '', $line ) );
+			if ( '' === $line || false === strpos( $line, ':' ) ) {
 				continue;
 			}
 
-			// User-agent directive.
-			if ( 0 === stripos( $line, 'User-agent:' ) ) {
-				$ua_value = trim( str_ireplace( 'User-agent:', '', $line ) );
+			list( $key, $value ) = array_map( 'trim', explode( ':', $line, 2 ) );
+			$key                 = strtolower( $key );
 
-				// If we already found a specific match, stop processing.
-				if ( $found_match && strtolower( $ua_value ) !== strtolower( $target_ua ) && '*' !== $ua_value ) {
-					break;
+			if ( 'user-agent' === $key ) {
+				if ( ! $in_ua_header ) {
+					$groups[] = array(
+						'agents' => array(),
+						'rules'  => array(),
+					);
 				}
-
-				$found_match = false;
-				if ( '*' === $ua_value || strtolower( $ua_value ) === strtolower( $target_ua ) ) {
-					$found_match = true;
-					$is_blocked  = false; // Reset for this block.
-				}
+				$groups[ count( $groups ) - 1 ]['agents'][] = strtolower( $value );
+				$in_ua_header                               = true;
 				continue;
 			}
 
-			// Disallow directive.
-			if ( 0 === stripos( $line, 'Disallow:' ) && $found_match ) {
-				$disallow_value = trim( str_ireplace( 'Disallow:', '', $line ) );
-				if ( '/' === $disallow_value ) {
-					$is_blocked = true;
+			$in_ua_header = false;
+			if ( ( 'allow' === $key || 'disallow' === $key ) && ! empty( $groups ) ) {
+				$groups[ count( $groups ) - 1 ]['rules'][] = array( $key, $value );
+			}
+		}
+
+		// Rules from groups naming this bot; fall back to "*" only if none do.
+		$rules = array();
+		foreach ( array( $target, '*' ) as $agent ) {
+			foreach ( $groups as $group ) {
+				if ( in_array( $agent, $group['agents'], true ) ) {
+					$rules = array_merge( $rules, $group['rules'] );
 				}
 			}
+			if ( ! empty( $rules ) ) {
+				break;
+			}
+		}
 
-			// Allow directive (can override Disallow).
-			if ( 0 === stripos( $line, 'Allow:' ) && $found_match ) {
-				$allow_value = trim( str_ireplace( 'Allow:', '', $line ) );
-				if ( '/' === $allow_value ) {
-					$is_blocked = false;
+		$disallow_root = false;
+		$allow_root    = false;
+		foreach ( $rules as $rule ) {
+			if ( '/' === $rule[1] ) {
+				if ( 'disallow' === $rule[0] ) {
+					$disallow_root = true;
+				} else {
+					$allow_root = true;
 				}
 			}
 		}
 
-		return $is_blocked;
+		return $disallow_root && ! $allow_root;
 	}
 
 	/**

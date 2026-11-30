@@ -99,7 +99,8 @@ Patterns already replaced. Do not reintroduce them:
 | Avoid | Use |
 | --- | --- |
 | `current_time( 'timestamp' )` | `time()` with `wp_date()`; `current_time( 'mysql' )` for storage |
-| `strtotime( $local_mysql_datetime )` vs `time()` | `mysql2date( 'U', $local_datetime )` |
+| `strtotime( $local_mysql_datetime )` vs `time()` | `date_create( $local_datetime, wp_timezone() )->getTimestamp()` |
+| `mysql2date( 'U' )` / `mysql2date( 'G' )` | same as above. Both **add the timezone offset** (core says "should never be used") |
 | `date()` for display | `wp_date()` |
 | `jQuery( document ).ready( fn )` | `jQuery( fn )` |
 | `document.execCommand( 'copy' )` | `navigator.clipboard.writeText()`, with a select-text fallback |

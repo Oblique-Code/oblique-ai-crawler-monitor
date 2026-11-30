@@ -79,7 +79,7 @@ $oblique_bot_patterns = array(
 	<div class="oais-header">
 		<div class="oais-header__left">
 			<h1 class="oais-header__title">
-				<span class="dashicons dashicons-admin-settings"></span>
+				<span class="oais-mark" aria-hidden="true"><i></i><i></i></span>
 				<?php echo esc_html__( 'AI Scout Settings', 'oblique-ai-scout' ); ?>
 			</h1>
 		</div>

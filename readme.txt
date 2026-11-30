@@ -1,6 +1,6 @@
-=== Oblique AI Scout ===
+=== AI Scout - AI Bot & LLM Crawler Monitor ===
 Contributors: obliquecode, nurulanam
-Tags: ai, crawler, bot, analytics, tracking
+Tags: ai crawler, gptbot, bot tracking, robots.txt, llm
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -8,13 +8,13 @@ Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Track 56+ AI crawler visits — GPTBot, ClaudeBot, Gemini, and more. Privacy-first, zero external APIs.
+See which AI bots and LLM crawlers (GPTBot, ClaudeBot, Perplexity) visit your site and what they read. Private: no external requests.
 
 == Description ==
 
 = Know exactly which AI bots crawl your content. =
 
-Oblique AI Scout is a lightweight, privacy-first WordPress plugin that monitors AI/LLM crawler activity on your site. No SaaS. No external data sharing. Pure WordPress.
+AI Scout is a lightweight, privacy-first WordPress plugin that monitors AI/LLM crawler activity on your site. No SaaS. No external data sharing. Pure WordPress.
 
 = Why You Need This =
 
@@ -84,9 +84,12 @@ This plugin does not connect to any external service. Bot icons are generated lo
 
 = 1.0.1 =
 * Tested up to WordPress 7.1.
+* Renamed to "AI Scout - AI Bot & LLM Crawler Monitor" (same plugin, settings and data).
 * Fix: daily cleanup removed only 1,000 rows per day, so busy sites kept data far beyond 90 days. It now clears all expired rows (in batches) and also prunes the daily totals table.
 * Fix: 7-day and 30-day dashboard totals were shifted by the site's timezone offset.
 * Fix: "x min ago" times in Recent Activity were wrong on sites not set to UTC.
+* Fix: robots.txt status could show a blocked bot as "Allowed" when several bots had their own rules.
+* New: the AI Scout icon (menu and page title) now uses the Oblique mark, with a small hover animation.
 * Fix: notices from WordPress and other plugins appeared inside the AI Scout header, beside the page title. They now show below the header.
 * Fix: "Copied!" toast never appeared after copying cache patterns.
 * Fix: robots.txt check no longer disables TLS certificate verification.

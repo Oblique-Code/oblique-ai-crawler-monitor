@@ -1,6 +1,6 @@
 <?php
 /**
- * Uninstall script for Oblique AI Scout
+ * Uninstall script for AI Scout
  *
  * Runs when the plugin is deleted from WordPress.
  * Removes all database tables, options, transients, and cron jobs.

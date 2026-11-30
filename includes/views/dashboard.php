@@ -81,7 +81,7 @@ if ( isset( $_POST['oblique_action'] ) ) {
 	<div class="oais-header">
 		<div class="oais-header__left">
 			<h1 class="oais-header__title">
-				<span class="dashicons dashicons-visibility"></span>
+				<span class="oais-mark" aria-hidden="true"><i></i><i></i></span>
 				<?php echo esc_html__( 'AI Scout', 'oblique-ai-scout' ); ?>
 			</h1>
 			<span class="oais-badge"><?php echo esc_html( 'v' . OBLIQUE_AI_SCOUT_VERSION ); ?></span>
@@ -267,7 +267,9 @@ if ( isset( $_POST['oblique_action'] ) ) {
 							$oblique_ip_str   = (string) $oblique_row->ip_address;
 							$oblique_hit_time = (string) $oblique_row->hit_at;
 
-							$oblique_time_diff = time() - (int) mysql2date( 'U', $oblique_hit_time, false );
+							// hit_at is site-local; mysql2date( 'U' ) would add the offset again, so parse with the site timezone.
+							$oblique_hit_dt    = date_create( $oblique_hit_time, wp_timezone() );
+							$oblique_time_diff = $oblique_hit_dt ? time() - $oblique_hit_dt->getTimestamp() : 0;
 							if ( $oblique_time_diff < 60 ) {
 								$oblique_ago = __( 'Just now', 'oblique-ai-scout' );
 							} elseif ( $oblique_time_diff < 3600 ) {
