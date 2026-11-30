@@ -1,0 +1,15 @@
+# Used by `wp dist-archive` and 10up/action-wordpress-plugin-deploy.
+/.git
+/.github
+/bin
+/docs
+/vendor
+/node_modules
+/build
+.gitattributes
+.gitignore
+.distignore
+composer.json
+composer.lock
+phpcs.xml.dist
+CHANGELOG.md
