@@ -215,13 +215,12 @@
 	height: 20px;
 	border-radius: 4px;
 	flex-shrink: 0;
-}
-
-.oais-leaderboard__icon--placeholder {
-	font-size: 18px;
+	background: #f3f1ff;
+	color: #6c5ce7;
+	font-size: 9px;
+	font-weight: 800;
 	line-height: 20px;
 	text-align: center;
-	display: inline-block;
 }
 
 .oais-leaderboard__name {
@@ -243,10 +242,6 @@
 }
 
 /* ─── Activity Timeline ─── */
-.oais-timeline {
-	/* replaces a table — a vertical feed */
-}
-
 .oais-timeline__row {
 	display: flex;
 	align-items: center;
@@ -281,10 +276,9 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-}
-
-.oais-timeline__icon img {
-	border-radius: 4px;
+	color: #6c5ce7;
+	font-size: 12px;
+	font-weight: 800;
 }
 
 .oais-timeline__content {

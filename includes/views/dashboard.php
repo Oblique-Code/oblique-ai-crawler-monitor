@@ -14,10 +14,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$oblique_now_ts = current_time( 'timestamp' );
+// hit_at is stored in site-local time, so compare against site-local datetimes.
+$oblique_now_ts = time();
 $oblique_d7_dt  = wp_date( 'Y-m-d H:i:s', $oblique_now_ts - 7 * DAY_IN_SECONDS );
 $oblique_d30_dt = wp_date( 'Y-m-d H:i:s', $oblique_now_ts - 30 * DAY_IN_SECONDS );
-$oblique_d90_dt = wp_date( 'Y-m-d H:i:s', $oblique_now_ts - 90 * DAY_IN_SECONDS );
 
 $oblique_total_all = Oblique_Logger::get_total_all();
 $oblique_total_7   = Oblique_Logger::get_total_since( $oblique_d7_dt );
@@ -38,8 +38,8 @@ $oblique_feed_total = $oblique_result['total'];
 $oblique_feed_pages = $oblique_result['total_pages'];
 
 // Content insights.
-$oblique_radar            = Oblique_Blindspot_Analyzer::get_ignored_pages( 30, 1, 6 );
-$oblique_undiscovered     = $oblique_radar['total'];
+$oblique_radar             = Oblique_Blindspot_Analyzer::get_ignored_pages( 30, 1, 6 );
+$oblique_undiscovered      = $oblique_radar['total'];
 $oblique_undiscovered_list = $oblique_radar['pages'];
 
 $oblique_published_posts = wp_count_posts( 'post' );
@@ -105,6 +105,7 @@ if ( isset( $_POST['oblique_action'] ) ) {
 			</a>
 		</div>
 	</div>
+	<hr class="wp-header-end">
 
 	<?php if ( '' !== $oblique_notice ) : ?>
 		<div class="notice notice-success is-dismissible"><p><?php echo esc_html( $oblique_notice ); ?></p></div>
@@ -163,11 +164,11 @@ if ( isset( $_POST['oblique_action'] ) ) {
 					$oblique_pts = array();
 					$oblique_i   = 0;
 					foreach ( $oblique_daily_rows as $oblique_r ) {
-						$oblique_yv = (int) $oblique_r->c;
-						$oblique_cx = ( $oblique_n > 1 ) ? $oblique_ml + $oblique_i * $oblique_st : $oblique_ml + $oblique_pw / 2;
-						$oblique_cy = $oblique_mt + $oblique_ph - ( $oblique_daily_max > 0 ? ( $oblique_yv / $oblique_daily_max ) * $oblique_ph : 0 );
+						$oblique_yv    = (int) $oblique_r->c;
+						$oblique_cx    = ( $oblique_n > 1 ) ? $oblique_ml + $oblique_i * $oblique_st : $oblique_ml + $oblique_pw / 2;
+						$oblique_cy    = $oblique_mt + $oblique_ph - ( $oblique_daily_max > 0 ? ( $oblique_yv / $oblique_daily_max ) * $oblique_ph : 0 );
 						$oblique_pts[] = array( (int) round( $oblique_cx ), (int) round( $oblique_cy ), (string) $oblique_r->d, $oblique_yv );
-						$oblique_i++;
+						++$oblique_i;
 					}
 
 					$oblique_poly = '';
@@ -188,7 +189,8 @@ if ( isset( $_POST['oblique_action'] ) ) {
 								<stop offset="100%" stop-color="#6c5ce7" stop-opacity="0.02"/>
 							</linearGradient>
 						</defs>
-						<?php for ( $oblique_g = 0; $oblique_g <= 3; $oblique_g++ ) :
+						<?php
+						for ( $oblique_g = 0; $oblique_g <= 3; $oblique_g++ ) :
 							$oblique_frac = $oblique_g / 3.0;
 							$oblique_gy   = $oblique_mt + $oblique_ph - $oblique_ph * $oblique_frac;
 							$oblique_val  = (int) round( $oblique_daily_max * $oblique_frac );
@@ -223,23 +225,17 @@ if ( isset( $_POST['oblique_action'] ) ) {
 						<?php
 						$oblique_rank = 1;
 						foreach ( $oblique_topbot_rows as $oblique_r ) :
-							$oblique_name   = (string) $oblique_r->bot_name;
-							$oblique_count  = (int) $oblique_r->c;
-							$oblique_domain = Oblique_Bot_Detector::get_bot_favicon_domain( $oblique_name );
-							$oblique_icon   = $oblique_domain ? 'https://www.google.com/s2/favicons?sz=20&domain=' . rawurlencode( $oblique_domain ) : '';
+							$oblique_name  = (string) $oblique_r->bot_name;
+							$oblique_count = (int) $oblique_r->c;
 							?>
 							<li class="oais-leaderboard__item">
 								<span class="oais-leaderboard__rank">#<?php echo (int) $oblique_rank; ?></span>
-								<?php if ( $oblique_icon ) : ?>
-									<img src="<?php echo esc_url( $oblique_icon ); ?>" alt="" width="20" height="20" class="oais-leaderboard__icon"/>
-								<?php else : ?>
-									<span class="oais-leaderboard__icon oais-leaderboard__icon--placeholder">🤖</span>
-								<?php endif; ?>
+								<span class="oais-leaderboard__icon" aria-hidden="true"><?php echo esc_html( Oblique_Bot_Detector::get_bot_initials( $oblique_name ) ); ?></span>
 								<span class="oais-leaderboard__name"><?php echo esc_html( $oblique_name ); ?></span>
 								<span class="oais-leaderboard__count"><?php echo esc_html( number_format_i18n( $oblique_count ) ); ?></span>
 							</li>
 							<?php
-							$oblique_rank++;
+							++$oblique_rank;
 						endforeach;
 						?>
 					</ol>
@@ -264,16 +260,14 @@ if ( isset( $_POST['oblique_action'] ) ) {
 				<form method="post" action="">
 					<?php wp_nonce_field( 'oblique_log_action', 'oblique_log_nonce' ); ?>
 					<div class="oais-timeline">
-						<?php foreach ( $oblique_feed_rows as $oblique_row ) :
+						<?php
+						foreach ( $oblique_feed_rows as $oblique_row ) :
 							$oblique_bot      = (string) $oblique_row->bot_name;
 							$oblique_path_v   = (string) $oblique_row->url_path;
 							$oblique_ip_str   = (string) $oblique_row->ip_address;
 							$oblique_hit_time = (string) $oblique_row->hit_at;
 
-							$oblique_domain  = Oblique_Bot_Detector::get_bot_favicon_domain( $oblique_bot );
-							$oblique_icon_u  = $oblique_domain ? 'https://www.google.com/s2/favicons?sz=20&domain=' . rawurlencode( $oblique_domain ) : '';
-
-							$oblique_time_diff = time() - strtotime( $oblique_hit_time );
+							$oblique_time_diff = time() - (int) mysql2date( 'U', $oblique_hit_time, false );
 							if ( $oblique_time_diff < 60 ) {
 								$oblique_ago = __( 'Just now', 'oblique-ai-scout' );
 							} elseif ( $oblique_time_diff < 3600 ) {
@@ -290,13 +284,7 @@ if ( isset( $_POST['oblique_action'] ) ) {
 								<label class="oais-timeline__check">
 									<input type="checkbox" name="ids[]" value="<?php echo (int) $oblique_row->id; ?>" class="oais-cb"/>
 								</label>
-								<div class="oais-timeline__icon">
-									<?php if ( $oblique_icon_u ) : ?>
-										<img src="<?php echo esc_url( $oblique_icon_u ); ?>" alt="" width="20" height="20"/>
-									<?php else : ?>
-										<span>🤖</span>
-									<?php endif; ?>
-								</div>
+								<div class="oais-timeline__icon" aria-hidden="true"><?php echo esc_html( Oblique_Bot_Detector::get_bot_initials( $oblique_bot ) ); ?></div>
 								<div class="oais-timeline__content">
 									<strong class="oais-timeline__bot"><?php echo esc_html( $oblique_bot ); ?></strong>
 									<span class="oais-timeline__verb"><?php echo esc_html__( 'visited', 'oblique-ai-scout' ); ?></span>
@@ -358,7 +346,8 @@ if ( isset( $_POST['oblique_action'] ) ) {
 			</div>
 			<div class="oais-panel__body">
 				<div class="oais-insight-grid">
-					<?php foreach ( $oblique_undiscovered_list as $oblique_pg ) :
+					<?php
+					foreach ( $oblique_undiscovered_list as $oblique_pg ) :
 						$oblique_score       = (int) $oblique_pg['ai_score'];
 						$oblique_score_color = $oblique_score >= 70 ? '#00b894' : ( $oblique_score >= 40 ? '#fdcb6e' : '#e17055' );
 						?>

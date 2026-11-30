@@ -40,7 +40,7 @@ class Oblique_Robots_Checker {
 		'Amazonbot'          => 'Amazonbot',
 		'Applebot-Extended'  => 'Applebot-Extended',
 		'Meta-ExternalAgent' => 'Meta-ExternalAgent',
-		'xAI-Bot'           => 'xAI-Bot',
+		'xAI-Bot'            => 'xAI-Bot',
 		'DeepSeekBot'        => 'DeepSeekBot',
 		'Diffbot'            => 'Diffbot',
 		'FacebookBot'        => 'FacebookBot',
@@ -100,8 +100,7 @@ class Oblique_Robots_Checker {
 		$response = wp_remote_get(
 			$robots_url,
 			array(
-				'timeout'   => 5,
-				'sslverify' => false,
+				'timeout' => 5,
 			)
 		);
 
