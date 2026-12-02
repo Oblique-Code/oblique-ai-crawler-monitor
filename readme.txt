@@ -46,6 +46,10 @@ The robots.txt checker also covers Google-Extended and Applebot-Extended, which 
 3. Check the Crawler Monitor dashboard to see your activity timeline and bot leaderboard
 4. Visit Settings to review robots.txt status and configure your cache
 
+= Trademarks =
+
+Crawler and company names (such as GPTBot/OpenAI, ClaudeBot/Anthropic, PerplexityBot/Perplexity and Google-Extended/Google) are trademarks of their respective owners. They are used only to identify the crawlers that visit your site. This plugin is not affiliated with or endorsed by any of them.
+
 == Installation ==
 
 1. Upload the `oblique-ai-crawler-monitor` folder to `/wp-content/plugins/`
