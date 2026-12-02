@@ -6,7 +6,7 @@ entry has its status. Last checked: **2026-11-30**.
 
 ## A match is a claim, not a verification
 
-AI Scout identifies bots by the `User-Agent` header, which **anyone can fake**. A row saying
+The plugin identifies bots by the `User-Agent` header, which **anyone can fake**. A row saying
 "GPTBot" means *the request said it was GPTBot*. Verifying a bot needs a second signal:
 - the provider's published IP ranges (OpenAI, Perplexity, Amazon, Anthropic's `/.well-known/sail`), or
 - cryptographic **Web Bot Auth** signatures (Google-Agent, Exa, Parallel/ShapBot, Claude-Agent).

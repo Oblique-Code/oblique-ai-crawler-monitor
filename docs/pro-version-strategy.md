@@ -25,12 +25,12 @@ Freemius's standard approach (used here) is to keep a **single plugin codebase**
 both free and premium code:
 
 ```
-oblique-ai-scout/  (private repo, full source)
+oblique-ai-crawler-monitor/  (private repo, full source)
         │  upload zip to Freemius ("Deploy")
         ▼
 Freemius preprocessor
-   ├─► oblique-ai-scout-premium.zip   delivered to paying users via Freemius updates
-   └─► oblique-ai-scout.zip (free)    premium code stripped → you commit this to WordPress.org SVN
+   ├─► oblique-ai-crawler-monitor-premium.zip   delivered to paying users via Freemius updates
+   └─► oblique-ai-crawler-monitor.zip (free)    premium code stripped → you commit this to WordPress.org SVN
 ```
 
 - Same slug, same tables, same settings. Upgrading free to Pro replaces the plugin in place and
@@ -39,7 +39,7 @@ Freemius preprocessor
   commit it to SVN yourself (see versioning-and-release.md).
 
 > ⚠️ **Repository visibility.** Once premium code is committed, the full-source repo must be
-> **private**. The current GitHub repo (`Oblique-Code/oblique-ai-scout`) is public. Before the
+> **private**. The current GitHub repo (`Oblique-Code/oblique-ai-crawler-monitor`) is public. Before the
 > first premium commit, either make it private, or keep it as a public mirror that receives only
 > the generated free build.
 
@@ -87,7 +87,7 @@ Rules (check spelling against the current [Freemius licensing docs](https://free
 ## 4. SDK integration (when it happens)
 
 1. Create the product in the Freemius Developer Dashboard (type: plugin, slug
-   `oblique-ai-scout`, "has premium version"). Note the **product ID** and **public key**.
+   `oblique-ai-crawler-monitor`, "has premium version"). Note the **product ID** and **public key**.
 2. Install the SDK in `vendor/freemius/` (the location Freemius requires for WordPress.org
    submission), via Composer (`freemius/wordpress-sdk`) or a committed copy.
 3. Add the init function. Prefix `oais_fs` is fine, since it is unique to this plugin.
@@ -99,15 +99,15 @@ Rules (check spelling against the current [Freemius licensing docs](https://free
    			require_once __DIR__ . '/vendor/freemius/start.php';
    			$oais_fs = fs_dynamic_init( array(
    				'id'                  => 'XXXXX',           // product ID
-   				'slug'                => 'oblique-ai-scout',
-   				'premium_slug'        => 'oblique-ai-scout-premium',
+   				'slug'                => 'oblique-ai-crawler-monitor',
+   				'premium_slug'        => 'oblique-ai-crawler-monitor-premium',
    				'type'                => 'plugin',
    				'public_key'          => 'pk_XXXXXXXX',
    				'is_premium'          => true,              // preprocessor flips this for the free build
    				'has_premium_version' => true,
    				'has_paid_plans'      => true,
    				'is_org_compliant'    => true,
-   				'menu'                => array( 'slug' => 'oblique-ai-scout' ),
+   				'menu'                => array( 'slug' => 'oblique-ai-crawler-monitor' ),
    			) );
    		}
    		return $oais_fs;
@@ -189,7 +189,7 @@ feature set). Confirm on the official pricing page before setting prices.
 
 ## 8. Upsell etiquette in free
 
-- Freemius adds an "Upgrade" / "Pricing" submenu under AI Scout. That, plus one small
+- Freemius adds an "Upgrade" / "Pricing" submenu under Crawler Monitor. That, plus one small
   dismissible card on the dashboard, is the limit.
 - No notices on other admin screens, no fake locked UI, no countdowns.
 - Free support and reviews stay first-class.

@@ -21,7 +21,7 @@ Rules:
 
 | Location | Value | Changed by |
 | --- | --- | --- |
-| `oblique-ai-scout.php` header `Version:` | plugin version | `bin/bump-version.sh` |
+| `oblique-ai-crawler-monitor.php` header `Version:` | plugin version | `bin/bump-version.sh` |
 | `OBLIQUE_AI_SCOUT_VERSION` constant | plugin version (used for asset cache-busting) | `bin/bump-version.sh` |
 | `readme.txt` `Stable tag:` | plugin version | `bin/bump-version.sh` |
 | `OBLIQUE_AI_SCOUT_DB_VERSION` constant | **schema** version | by hand, only when the tables change |
@@ -98,7 +98,7 @@ WordPress.org hosts plugins in Subversion. Git stays the source of truth; SVN is
 distribution.
 
 ```
-https://plugins.svn.wordpress.org/oblique-ai-scout/
+https://plugins.svn.wordpress.org/oblique-ai-crawler-monitor/
   trunk/          latest code (contents of the release zip)
   tags/1.0.1/     immutable copy of each release; "Stable tag" points here
   assets/         banner-772x250.png, banner-1544x500.png, icon-128x128.png,
@@ -136,7 +136,7 @@ WordPress.org shows the update within about 15 minutes.
 ### Option B: manual
 
 ```bash
-svn co https://plugins.svn.wordpress.org/oblique-ai-scout svn-oais
+svn co https://plugins.svn.wordpress.org/oblique-ai-crawler-monitor svn-oais
 rsync -a --delete --exclude-from=.distignore ./ svn-oais/trunk/
 cd svn-oais
 svn add --force trunk && svn status | grep '^!' | awk '{print $2}' | xargs -r svn rm

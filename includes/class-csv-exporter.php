@@ -37,7 +37,7 @@ class Oblique_CSV_Exporter {
 			! isset( $_GET['oblique_export'] ) ||
 			'1' !== sanitize_text_field( wp_unslash( $_GET['oblique_export'] ) ) ||
 			! isset( $_GET['page'] ) ||
-			'oblique-ai-scout' !== sanitize_text_field( wp_unslash( $_GET['page'] ) )
+			'oblique-ai-crawler-monitor' !== sanitize_text_field( wp_unslash( $_GET['page'] ) )
 		) {
 			return;
 		}
@@ -54,7 +54,7 @@ class Oblique_CSV_Exporter {
 	private static function handle_export() {
 		// Capability check.
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Unauthorized.', 'oblique-ai-scout' ) );
+			wp_die( esc_html__( 'Unauthorized.', 'oblique-ai-crawler-monitor' ) );
 		}
 
 		// Nonce verification.
@@ -62,7 +62,7 @@ class Oblique_CSV_Exporter {
 			! isset( $_GET['_oblique_nonce'] ) ||
 			! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_oblique_nonce'] ) ), 'oblique_export_csv' )
 		) {
-			wp_die( esc_html__( 'Security check failed.', 'oblique-ai-scout' ) );
+			wp_die( esc_html__( 'Security check failed.', 'oblique-ai-crawler-monitor' ) );
 		}
 
 		global $wpdb;
@@ -107,7 +107,7 @@ class Oblique_CSV_Exporter {
 
 		// Send CSV headers.
 		header( 'Content-Type: text/csv; charset=utf-8' );
-		header( 'Content-Disposition: attachment; filename="oblique-ai-scout-' . wp_date( 'Y-m-d-His' ) . '.csv"' );
+		header( 'Content-Disposition: attachment; filename="oblique-ai-crawler-monitor-' . wp_date( 'Y-m-d-His' ) . '.csv"' );
 		header( 'Pragma: no-cache' );
 		header( 'Expires: 0' );
 
@@ -118,11 +118,11 @@ class Oblique_CSV_Exporter {
 		fputcsv(
 			$output,
 			array(
-				esc_html__( 'Date/Time', 'oblique-ai-scout' ),
-				esc_html__( 'Bot Name', 'oblique-ai-scout' ),
-				esc_html__( 'URL Path', 'oblique-ai-scout' ),
-				esc_html__( 'IP Address', 'oblique-ai-scout' ),
-				esc_html__( 'User Agent', 'oblique-ai-scout' ),
+				esc_html__( 'Date/Time', 'oblique-ai-crawler-monitor' ),
+				esc_html__( 'Bot Name', 'oblique-ai-crawler-monitor' ),
+				esc_html__( 'URL Path', 'oblique-ai-crawler-monitor' ),
+				esc_html__( 'IP Address', 'oblique-ai-crawler-monitor' ),
+				esc_html__( 'User Agent', 'oblique-ai-crawler-monitor' ),
 			)
 		);
 

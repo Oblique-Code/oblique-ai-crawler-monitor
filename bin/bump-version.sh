@@ -5,8 +5,8 @@
 # Usage: bin/bump-version.sh 1.2.0
 #
 # Updates:
-#   - oblique-ai-scout.php   "Version:" header
-#   - oblique-ai-scout.php   OBLIQUE_AI_SCOUT_VERSION constant
+#   - oblique-ai-crawler-monitor.php   "Version:" header
+#   - oblique-ai-crawler-monitor.php   OBLIQUE_AI_SCOUT_VERSION constant
 #   - readme.txt             "Stable tag:"
 # Then verifies readme.txt and CHANGELOG.md contain an entry for the version.
 #
@@ -23,7 +23,7 @@ if [[ ! "$NEW" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 	exit 1
 fi
 
-MAIN=oblique-ai-scout.php
+MAIN=oblique-ai-crawler-monitor.php
 OLD=$(sed -n 's/^ \* Version: *//p' "$MAIN")
 
 sed -i.bak -E "s/^( \* Version: +).*/\1${NEW}/" "$MAIN"

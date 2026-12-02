@@ -6,8 +6,8 @@ Requirements: PHP 7.4+ (8.3 recommended), Composer, WP-CLI, and a local WordPres
 (LocalWP, wp-env, DDEV, or a plain LAMP stack).
 
 ```bash
-git clone https://github.com/Oblique-Code/oblique-ai-scout.git
-cd oblique-ai-scout
+git clone https://github.com/Oblique-Code/oblique-ai-crawler-monitor.git
+cd oblique-ai-crawler-monitor
 composer install
 # Use a copy or a symlink in a test site's wp-content/plugins/.
 # Never test against a production site.
@@ -75,7 +75,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:
   dependencies instead.
 
 ### Internationalisation
-- [ ] All user-facing strings use the `oblique-ai-scout` text domain.
+- [ ] All user-facing strings use the `oblique-ai-crawler-monitor` text domain.
 - [ ] Strings with placeholders have a `/* translators: */` comment.
 - [ ] No `load_plugin_textdomain()` is needed. Since WP 4.6, WordPress.org loads translations
   for the plugin automatically. Add a `Domain Path` header only if you ship a `/languages`

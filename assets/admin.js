@@ -1,5 +1,5 @@
 /**
- * AI Scout — Admin JavaScript
+ * Oblique AI Crawler Monitor — Admin JavaScript
  *
  * Confirm dialogs for destructive buttons, copy-to-clipboard with a toast,
  * and the Settings section menu highlight.

@@ -10,7 +10,7 @@ release and every new WordPress major or minor version (roughly three times a ye
 | Coding standards | `composer lint` | WPCS violations, unescaped output, unprepared SQL, missing nonces, **deprecated WP functions** |
 | PHP compatibility | `composer lint` (PHPCompatibilityWP) | syntax or functions unavailable in PHP 7.4+ |
 | PHP syntax matrix | CI job `php-lint` (7.4 → 8.4) | parse errors on each supported PHP |
-| Plugin Check | `wp plugin check oblique-ai-scout` | the same checks WordPress.org runs on submissions |
+| Plugin Check | `wp plugin check oblique-ai-crawler-monitor` | the same checks WordPress.org runs on submissions |
 
 CI lives in `.github/workflows/ci.yml`.
 
@@ -19,8 +19,8 @@ CI lives in `.github/workflows/ci.yml`.
 ```bash
 wp plugin install plugin-check --activate
 bin/build-zip.sh                                   # check the RELEASE build, not the repo
-unzip -o build/oblique-ai-scout-*.zip -d /path/to/wp/wp-content/plugins/
-wp plugin check oblique-ai-scout
+unzip -o build/oblique-ai-crawler-monitor-*.zip -d /path/to/wp/wp-content/plugins/
+wp plugin check oblique-ai-crawler-monitor
 ```
 
 Run it against the built zip. The repo contains dev files (`bin/`, `.github/`, dotfiles) that

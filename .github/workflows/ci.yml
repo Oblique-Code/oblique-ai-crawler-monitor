@@ -41,9 +41,9 @@ jobs:
       # bin/, docs/ or tooling).
       - name: Build release contents
         run: |
-          mkdir -p dist/oblique-ai-scout
-          git archive HEAD | tar -x -C dist/oblique-ai-scout
+          mkdir -p dist/oblique-ai-crawler-monitor
+          git archive HEAD | tar -x -C dist/oblique-ai-crawler-monitor
           find dist -type f | sort
       - uses: wordpress/plugin-check-action@v1
         with:
-          build-dir: 'dist/oblique-ai-scout'
+          build-dir: 'dist/oblique-ai-crawler-monitor'

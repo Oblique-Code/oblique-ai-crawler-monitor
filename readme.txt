@@ -1,6 +1,6 @@
-=== AI Scout - AI Bot & LLM Crawler Monitor ===
+=== Oblique AI Crawler Monitor ===
 Contributors: obliquecode, nurulanam
-Tags: ai crawler, gptbot, bot tracking, robots.txt, llm
+Tags: ai crawler, ai bots, bot tracking, robots.txt, llm
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -14,7 +14,7 @@ See which AI bots and LLM crawlers (GPTBot, ClaudeBot, Perplexity) visit your si
 
 = Know exactly which AI bots crawl your content. =
 
-AI Scout is a lightweight, privacy-first WordPress plugin that monitors AI/LLM crawler activity on your site. No SaaS. No external data sharing. Pure WordPress.
+Oblique AI Crawler Monitor is a lightweight, privacy-first WordPress plugin that monitors AI/LLM crawler activity on your site. No SaaS. No external data sharing. Pure WordPress.
 
 = Why You Need This =
 
@@ -43,14 +43,14 @@ The robots.txt checker also covers Google-Extended and Applebot-Extended, which 
 
 1. Install and activate
 2. Bot visits are automatically detected on every frontend page load
-3. Check the AI Scout dashboard to see your activity timeline and bot leaderboard
+3. Check the Crawler Monitor dashboard to see your activity timeline and bot leaderboard
 4. Visit Settings to review robots.txt status and configure your cache
 
 == Installation ==
 
-1. Upload the `oblique-ai-scout` folder to `/wp-content/plugins/`
+1. Upload the `oblique-ai-crawler-monitor` folder to `/wp-content/plugins/`
 2. Activate through the 'Plugins' menu
-3. Click 'AI Scout' in the admin sidebar
+3. Click 'Crawler Monitor' in the admin sidebar
 
 == Frequently Asked Questions ==
 
@@ -60,7 +60,7 @@ No. Detection runs a simple string match on the user agent header — only on fr
 
 = Are the detected bots verified? =
 
-No. AI Scout identifies bots by their user agent, which any client can fake. A visit labelled "GPTBot" means the request said it was GPTBot. Verifying the IP address or signature of a bot is planned for a future version.
+No. The plugin identifies bots by their user agent, which any client can fake. A visit labelled "GPTBot" means the request said it was GPTBot. Verifying the IP address or signature of a bot is planned for a future version.
 
 = Where does my data go? =
 
@@ -68,7 +68,7 @@ Nowhere. All data stays in your WordPress database. No external APIs, no trackin
 
 = How long is data retained? =
 
-90 days by default. Choose anywhere from 7 to 365 days under AI Scout → Settings; a daily cleanup removes older visits. Developers can also filter `oblique_ai_scout_days_to_keep`.
+90 days by default. Choose anywhere from 7 to 365 days under Crawler Monitor → Settings; a daily cleanup removes older visits. Developers can also filter `oblique_ai_scout_days_to_keep`.
 
 = Can I export the data? =
 
@@ -91,6 +91,7 @@ This plugin does not connect to any external service. Bot icons are generated lo
 == Changelog ==
 
 = 1.0.1 =
+* Renamed to Oblique AI Crawler Monitor.
 * New: redesigned dashboard: visit trends against the previous period, visits by bot type, and each bot's category and Official/Reported status.
 * New: redesigned Settings page with a section menu and real settings: how long to keep logs (7–365 days) and whether to store visitor IP addresses.
 * New: 110+ AI bots, each sorted into one of 6 categories (AI training, AI search, user-triggered fetcher, browser agent, social preview, general-purpose).
@@ -105,8 +106,8 @@ This plugin does not connect to any external service. Bot icons are generated lo
 * Fix: 7-day and 30-day dashboard totals were shifted by the site's timezone offset.
 * Fix: "x min ago" times in Recent Activity were wrong on sites not set to UTC.
 * Fix: robots.txt status could show a blocked bot as "Allowed" when several bots had their own rules.
-* New: the AI Scout icon (menu and page title) now uses the Oblique mark, with a small hover animation.
-* Fix: notices from WordPress and other plugins appeared inside the AI Scout header, beside the page title. They now show below the header.
+* New: the plugin icon (menu and page title) now uses the Oblique mark, with a small hover animation.
+* Fix: notices from WordPress and other plugins appeared inside the plugin header, beside the page title. They now show below the header.
 * Fix: "Copied!" toast never appeared after copying cache patterns.
 * Fix: robots.txt check no longer disables TLS certificate verification.
 * Removed use of deprecated `document.execCommand( 'copy' )` and `jQuery( document ).ready()`.

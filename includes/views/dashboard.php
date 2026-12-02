@@ -18,7 +18,7 @@ if ( isset( $_POST['oblique_action'] ) ) {
 	check_admin_referer( 'oblique_log_action', 'oblique_log_nonce' );
 
 	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( esc_html__( 'Unauthorized.', 'oblique-ai-scout' ) );
+		wp_die( esc_html__( 'Unauthorized.', 'oblique-ai-crawler-monitor' ) );
 	}
 
 	if ( 'delete_selected' === sanitize_text_field( wp_unslash( $_POST['oblique_action'] ) ) ) {
@@ -26,7 +26,7 @@ if ( isset( $_POST['oblique_action'] ) ) {
 		$oblique_deleted = Oblique_Logger::delete_selected( $oblique_ids );
 		$oblique_notice  = sprintf(
 			/* translators: %d = number of deleted entries. */
-			_n( '%d entry removed.', '%d entries removed.', $oblique_deleted, 'oblique-ai-scout' ),
+			_n( '%d entry removed.', '%d entries removed.', $oblique_deleted, 'oblique-ai-crawler-monitor' ),
 			$oblique_deleted
 		);
 	}
@@ -93,14 +93,14 @@ $oblique_trend = static function ( $current, $previous ) {
 	}
 	$change = (int) round( ( ( $current - $previous ) / $previous ) * 100 );
 	if ( 0 === $change ) {
-		return '<span class="oais-trend oais-trend--flat">' . esc_html__( '0%', 'oblique-ai-scout' ) . '</span>';
+		return '<span class="oais-trend oais-trend--flat">' . esc_html__( '0%', 'oblique-ai-crawler-monitor' ) . '</span>';
 	}
 	$up    = $change > 0;
 	$label = $up
 		/* translators: %d = percentage increase. */
-		? sprintf( __( '%d%% more than the previous period', 'oblique-ai-scout' ), $change )
+		? sprintf( __( '%d%% more than the previous period', 'oblique-ai-crawler-monitor' ), $change )
 		/* translators: %d = percentage decrease. */
-		: sprintf( __( '%d%% less than the previous period', 'oblique-ai-scout' ), abs( $change ) );
+		: sprintf( __( '%d%% less than the previous period', 'oblique-ai-crawler-monitor' ), abs( $change ) );
 	return '<span class="oais-trend oais-trend--' . ( $up ? 'up' : 'down' ) . '" title="' . esc_attr( $label ) . '">'
 		. '<span aria-hidden="true">' . ( $up ? '▲ ' : '▼ ' ) . esc_html( number_format_i18n( abs( $change ) ) ) . '%</span>'
 		. '<span class="screen-reader-text">' . esc_html( $label ) . '</span></span>';
@@ -116,10 +116,10 @@ $oblique_bot_meta = static function ( $bot ) use ( $oblique_cat_labels ) {
 	$info     = Oblique_Bot_Detector::get_bot_info( $bot );
 	$category = isset( $oblique_cat_labels[ $info['category'] ] ) ? $oblique_cat_labels[ $info['category'] ] : $oblique_cat_labels['other'];
 	$statuses = array(
-		'official' => __( 'Official', 'oblique-ai-scout' ),
-		'legacy'   => __( 'Legacy', 'oblique-ai-scout' ),
-		'reported' => __( 'Reported', 'oblique-ai-scout' ),
-		'custom'   => __( 'Custom', 'oblique-ai-scout' ),
+		'official' => __( 'Official', 'oblique-ai-crawler-monitor' ),
+		'legacy'   => __( 'Legacy', 'oblique-ai-crawler-monitor' ),
+		'reported' => __( 'Reported', 'oblique-ai-crawler-monitor' ),
+		'custom'   => __( 'Custom', 'oblique-ai-crawler-monitor' ),
 	);
 	$status   = isset( $statuses[ $info['status'] ] ) ? $info['status'] : 'custom';
 	return '<span>' . esc_html( $category ) . '</span>'
@@ -128,7 +128,7 @@ $oblique_bot_meta = static function ( $bot ) use ( $oblique_cat_labels ) {
 
 $oblique_export_url = add_query_arg(
 	array(
-		'page'           => 'oblique-ai-scout',
+		'page'           => 'oblique-ai-crawler-monitor',
 		'oblique_export' => '1',
 		'_oblique_nonce' => wp_create_nonce( 'oblique_export_csv' ),
 	),
@@ -142,16 +142,16 @@ $oblique_export_url = add_query_arg(
 		<div class="oais-header__left">
 			<h1 class="oais-header__title">
 				<span class="oais-mark" aria-hidden="true"><i></i><i></i></span>
-				<?php echo esc_html__( 'AI Scout', 'oblique-ai-scout' ); ?>
+				<?php echo esc_html__( 'AI Crawler Monitor', 'oblique-ai-crawler-monitor' ); ?>
 			</h1>
 			<span class="oais-badge"><?php echo esc_html( 'v' . OBLIQUE_AI_SCOUT_VERSION ); ?></span>
 		</div>
 		<div class="oais-header__right">
 			<a href="<?php echo esc_url( $oblique_export_url ); ?>" class="button">
-				<span class="dashicons dashicons-download" aria-hidden="true"></span><?php echo esc_html__( 'Export CSV', 'oblique-ai-scout' ); ?>
+				<span class="dashicons dashicons-download" aria-hidden="true"></span><?php echo esc_html__( 'Export CSV', 'oblique-ai-crawler-monitor' ); ?>
 			</a>
-			<a href="<?php echo esc_url( admin_url( 'admin.php?page=oblique-ai-scout-settings' ) ); ?>" class="button">
-				<span class="dashicons dashicons-admin-generic" aria-hidden="true"></span><?php echo esc_html__( 'Settings', 'oblique-ai-scout' ); ?>
+			<a href="<?php echo esc_url( admin_url( 'admin.php?page=oblique-ai-crawler-monitor-settings' ) ); ?>" class="button">
+				<span class="dashicons dashicons-admin-generic" aria-hidden="true"></span><?php echo esc_html__( 'Settings', 'oblique-ai-crawler-monitor' ); ?>
 			</a>
 		</div>
 	</div>
@@ -164,47 +164,47 @@ $oblique_export_url = add_query_arg(
 	<!-- KPI cards -->
 	<div class="oais-kpis">
 		<div class="oais-kpi">
-			<span class="oais-kpi__label"><?php echo esc_html__( 'Visits, last 30 days', 'oblique-ai-scout' ); ?></span>
+			<span class="oais-kpi__label"><?php echo esc_html__( 'Visits, last 30 days', 'oblique-ai-crawler-monitor' ); ?></span>
 			<div class="oais-kpi__row">
 				<span class="oais-kpi__value"><?php echo esc_html( number_format_i18n( $oblique_total_30 ) ); ?></span>
 				<?php echo $oblique_trend( $oblique_total_30, $oblique_prev_30 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts. ?>
 			</div>
-			<span class="oais-kpi__hint"><?php echo esc_html__( 'vs previous 30 days', 'oblique-ai-scout' ); ?></span>
+			<span class="oais-kpi__hint"><?php echo esc_html__( 'vs previous 30 days', 'oblique-ai-crawler-monitor' ); ?></span>
 		</div>
 		<div class="oais-kpi">
-			<span class="oais-kpi__label"><?php echo esc_html__( 'Visits, last 7 days', 'oblique-ai-scout' ); ?></span>
+			<span class="oais-kpi__label"><?php echo esc_html__( 'Visits, last 7 days', 'oblique-ai-crawler-monitor' ); ?></span>
 			<div class="oais-kpi__row">
 				<span class="oais-kpi__value"><?php echo esc_html( number_format_i18n( $oblique_total_7 ) ); ?></span>
 				<?php echo $oblique_trend( $oblique_total_7, $oblique_prev_7 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts. ?>
 			</div>
-			<span class="oais-kpi__hint"><?php echo esc_html__( 'vs previous 7 days', 'oblique-ai-scout' ); ?></span>
+			<span class="oais-kpi__hint"><?php echo esc_html__( 'vs previous 7 days', 'oblique-ai-crawler-monitor' ); ?></span>
 		</div>
 		<div class="oais-kpi">
-			<span class="oais-kpi__label"><?php echo esc_html__( 'Unique bots, last 30 days', 'oblique-ai-scout' ); ?></span>
+			<span class="oais-kpi__label"><?php echo esc_html__( 'Unique bots, last 30 days', 'oblique-ai-crawler-monitor' ); ?></span>
 			<div class="oais-kpi__row">
 				<span class="oais-kpi__value"><?php echo esc_html( number_format_i18n( count( $oblique_bot_counts ) ) ); ?></span>
 			</div>
 			<span class="oais-kpi__hint">
 				<?php
 				/* translators: %s = number of bot signatures. */
-				echo esc_html( sprintf( __( 'of %s we can identify', 'oblique-ai-scout' ), number_format_i18n( Oblique_Bot_Detector::get_bot_count() ) ) );
+				echo esc_html( sprintf( __( 'of %s we can identify', 'oblique-ai-crawler-monitor' ), number_format_i18n( Oblique_Bot_Detector::get_bot_count() ) ) );
 				?>
 			</span>
 		</div>
 		<div class="oais-kpi">
-			<span class="oais-kpi__label"><?php echo esc_html__( 'AI coverage', 'oblique-ai-scout' ); ?></span>
+			<span class="oais-kpi__label"><?php echo esc_html__( 'AI coverage', 'oblique-ai-crawler-monitor' ); ?></span>
 			<div class="oais-kpi__row">
 				<span class="oais-kpi__value"><?php echo esc_html( number_format_i18n( $oblique_coverage ) ); ?>%</span>
 			</div>
-			<span class="oais-kpi__hint"><?php echo esc_html__( 'of published pages visited by AI bots', 'oblique-ai-scout' ); ?></span>
+			<span class="oais-kpi__hint"><?php echo esc_html__( 'of published pages visited by AI bots', 'oblique-ai-crawler-monitor' ); ?></span>
 		</div>
 	</div>
 
 	<!-- Category breakdown -->
 	<section class="oais-panel" aria-labelledby="oais-cats-title">
 		<div class="oais-panel__head">
-			<h2 id="oais-cats-title"><?php echo esc_html__( 'Visits by bot type', 'oblique-ai-scout' ); ?></h2>
-			<span class="oais-panel__sub"><?php echo esc_html__( 'Last 30 days', 'oblique-ai-scout' ); ?></span>
+			<h2 id="oais-cats-title"><?php echo esc_html__( 'Visits by bot type', 'oblique-ai-crawler-monitor' ); ?></h2>
+			<span class="oais-panel__sub"><?php echo esc_html__( 'Last 30 days', 'oblique-ai-crawler-monitor' ); ?></span>
 		</div>
 		<div class="oais-cats">
 			<?php
@@ -214,7 +214,7 @@ $oblique_export_url = add_query_arg(
 				<div class="oais-cat">
 					<span class="oais-cat__label"><?php echo esc_html( $oblique_cat_labels[ $oblique_cat ] ); ?></span>
 					<span class="oais-cat__value"><?php echo esc_html( number_format_i18n( $oblique_n ) ); ?></span>
-					<div class="oais-bar" role="img" aria-label="<?php /* translators: %d = percent of visits. */ echo esc_attr( sprintf( __( '%d%% of visits', 'oblique-ai-scout' ), $oblique_share ) ); ?>">
+					<div class="oais-bar" role="img" aria-label="<?php /* translators: %d = percent of visits. */ echo esc_attr( sprintf( __( '%d%% of visits', 'oblique-ai-crawler-monitor' ), $oblique_share ) ); ?>">
 						<span style="width: <?php echo (int) $oblique_share; ?>%"></span>
 					</div>
 				</div>
@@ -226,8 +226,8 @@ $oblique_export_url = add_query_arg(
 	<div class="oais-grid">
 		<section class="oais-panel" aria-labelledby="oais-chart-title">
 			<div class="oais-panel__head">
-				<h2 id="oais-chart-title"><?php echo esc_html__( '30-day activity', 'oblique-ai-scout' ); ?></h2>
-				<span class="oais-panel__sub"><?php echo esc_html__( 'Visits per day', 'oblique-ai-scout' ); ?></span>
+				<h2 id="oais-chart-title"><?php echo esc_html__( '30-day activity', 'oblique-ai-crawler-monitor' ); ?></h2>
+				<span class="oais-panel__sub"><?php echo esc_html__( 'Visits per day', 'oblique-ai-crawler-monitor' ); ?></span>
 			</div>
 			<div class="oais-panel__body oais-chart">
 				<?php
@@ -290,7 +290,7 @@ $oblique_export_url = add_query_arg(
 				<?php else : ?>
 					<div class="oais-empty">
 						<span class="dashicons dashicons-chart-area" aria-hidden="true"></span>
-						<p><?php echo esc_html__( 'No activity recorded yet. AI bot visits will appear here.', 'oblique-ai-scout' ); ?></p>
+						<p><?php echo esc_html__( 'No activity recorded yet. AI bot visits will appear here.', 'oblique-ai-crawler-monitor' ); ?></p>
 					</div>
 				<?php endif; ?>
 			</div>
@@ -298,8 +298,8 @@ $oblique_export_url = add_query_arg(
 
 		<section class="oais-panel" aria-labelledby="oais-board-title">
 			<div class="oais-panel__head">
-				<h2 id="oais-board-title"><?php echo esc_html__( 'Bot leaderboard', 'oblique-ai-scout' ); ?></h2>
-				<span class="oais-panel__sub"><?php echo esc_html__( 'Last 7 days', 'oblique-ai-scout' ); ?></span>
+				<h2 id="oais-board-title"><?php echo esc_html__( 'Bot leaderboard', 'oblique-ai-crawler-monitor' ); ?></h2>
+				<span class="oais-panel__sub"><?php echo esc_html__( 'Last 7 days', 'oblique-ai-crawler-monitor' ); ?></span>
 			</div>
 			<div class="oais-panel__body--flush">
 				<?php if ( ! empty( $oblique_top_rows ) ) : ?>
@@ -319,7 +319,7 @@ $oblique_export_url = add_query_arg(
 				<?php else : ?>
 					<div class="oais-empty">
 						<span class="dashicons dashicons-groups" aria-hidden="true"></span>
-						<p><?php echo esc_html__( 'No bots identified yet.', 'oblique-ai-scout' ); ?></p>
+						<p><?php echo esc_html__( 'No bots identified yet.', 'oblique-ai-crawler-monitor' ); ?></p>
 					</div>
 				<?php endif; ?>
 			</div>
@@ -329,11 +329,11 @@ $oblique_export_url = add_query_arg(
 	<!-- Recent activity -->
 	<section class="oais-panel" aria-labelledby="oais-activity-title">
 		<div class="oais-panel__head">
-			<h2 id="oais-activity-title"><?php echo esc_html__( 'Recent activity', 'oblique-ai-scout' ); ?></h2>
+			<h2 id="oais-activity-title"><?php echo esc_html__( 'Recent activity', 'oblique-ai-crawler-monitor' ); ?></h2>
 			<span class="oais-panel__sub">
 				<?php
 				/* translators: %s = number of logged visits. */
-				echo esc_html( sprintf( __( '%s visits logged', 'oblique-ai-scout' ), number_format_i18n( $oblique_feed_total ) ) );
+				echo esc_html( sprintf( __( '%s visits logged', 'oblique-ai-crawler-monitor' ), number_format_i18n( $oblique_feed_total ) ) );
 				?>
 			</span>
 		</div>
@@ -348,9 +348,9 @@ $oblique_export_url = add_query_arg(
 						$oblique_hit_dt = date_create( (string) $oblique_row->hit_at, wp_timezone() );
 						$oblique_hit_ts = $oblique_hit_dt ? $oblique_hit_dt->getTimestamp() : $oblique_now;
 						$oblique_ago    = ( $oblique_now - $oblique_hit_ts ) < MINUTE_IN_SECONDS
-							? __( 'Just now', 'oblique-ai-scout' )
+							? __( 'Just now', 'oblique-ai-crawler-monitor' )
 							/* translators: %s = human-readable time difference, e.g. "5 mins". */
-							: sprintf( __( '%s ago', 'oblique-ai-scout' ), human_time_diff( $oblique_hit_ts, $oblique_now ) );
+							: sprintf( __( '%s ago', 'oblique-ai-crawler-monitor' ), human_time_diff( $oblique_hit_ts, $oblique_now ) );
 						?>
 						<div class="oais-timeline__row">
 							<label class="oais-timeline__check">
@@ -358,7 +358,7 @@ $oblique_export_url = add_query_arg(
 								<span class="screen-reader-text">
 									<?php
 									/* translators: 1: bot name, 2: URL path. */
-									echo esc_html( sprintf( __( 'Select %1$s visit to %2$s', 'oblique-ai-scout' ), $oblique_bot, $oblique_path ) );
+									echo esc_html( sprintf( __( 'Select %1$s visit to %2$s', 'oblique-ai-crawler-monitor' ), $oblique_bot, $oblique_path ) );
 									?>
 								</span>
 							</label>
@@ -379,19 +379,19 @@ $oblique_export_url = add_query_arg(
 
 					<div class="oais-timeline__actions">
 						<button type="submit" name="oblique_action" value="delete_selected" class="button oais-confirm" data-confirm="delete">
-							<span class="dashicons dashicons-trash" aria-hidden="true"></span><?php echo esc_html__( 'Delete selected', 'oblique-ai-scout' ); ?>
+							<span class="dashicons dashicons-trash" aria-hidden="true"></span><?php echo esc_html__( 'Delete selected', 'oblique-ai-crawler-monitor' ); ?>
 						</button>
 						<?php if ( $oblique_feed_pages > 1 ) : ?>
-							<nav class="oais-timeline__paging" aria-label="<?php echo esc_attr__( 'Activity pages', 'oblique-ai-scout' ); ?>">
+							<nav class="oais-timeline__paging" aria-label="<?php echo esc_attr__( 'Activity pages', 'oblique-ai-crawler-monitor' ); ?>">
 								<?php
-								$oblique_base = admin_url( 'admin.php?page=oblique-ai-scout&per_page=' . $oblique_per_page );
+								$oblique_base = admin_url( 'admin.php?page=oblique-ai-crawler-monitor&per_page=' . $oblique_per_page );
 								if ( $oblique_paged > 1 ) :
 									?>
-									<a class="button" href="<?php echo esc_url( $oblique_base . '&paged=' . ( $oblique_paged - 1 ) ); ?>"><span aria-hidden="true">←</span> <?php echo esc_html__( 'Newer', 'oblique-ai-scout' ); ?></a>
+									<a class="button" href="<?php echo esc_url( $oblique_base . '&paged=' . ( $oblique_paged - 1 ) ); ?>"><span aria-hidden="true">←</span> <?php echo esc_html__( 'Newer', 'oblique-ai-crawler-monitor' ); ?></a>
 								<?php endif; ?>
 								<span class="oais-timeline__page"><?php echo esc_html( number_format_i18n( $oblique_paged ) . ' / ' . number_format_i18n( $oblique_feed_pages ) ); ?></span>
 								<?php if ( $oblique_paged < $oblique_feed_pages ) : ?>
-									<a class="button" href="<?php echo esc_url( $oblique_base . '&paged=' . ( $oblique_paged + 1 ) ); ?>"><?php echo esc_html__( 'Older', 'oblique-ai-scout' ); ?> <span aria-hidden="true">→</span></a>
+									<a class="button" href="<?php echo esc_url( $oblique_base . '&paged=' . ( $oblique_paged + 1 ) ); ?>"><?php echo esc_html__( 'Older', 'oblique-ai-crawler-monitor' ); ?> <span aria-hidden="true">→</span></a>
 								<?php endif; ?>
 							</nav>
 						<?php endif; ?>
@@ -400,7 +400,7 @@ $oblique_export_url = add_query_arg(
 			<?php else : ?>
 				<div class="oais-empty">
 					<span class="dashicons dashicons-clock" aria-hidden="true"></span>
-					<p><?php echo esc_html__( 'No bot visits recorded yet. Activity will appear here as AI crawlers visit your site.', 'oblique-ai-scout' ); ?></p>
+					<p><?php echo esc_html__( 'No bot visits recorded yet. Activity will appear here as AI crawlers visit your site.', 'oblique-ai-crawler-monitor' ); ?></p>
 				</div>
 			<?php endif; ?>
 		</div>
@@ -410,13 +410,13 @@ $oblique_export_url = add_query_arg(
 	<?php if ( $oblique_undiscovered > 0 ) : ?>
 		<section class="oais-panel" aria-labelledby="oais-insights-title">
 			<div class="oais-panel__head">
-				<h2 id="oais-insights-title"><?php echo esc_html__( 'Content insights', 'oblique-ai-scout' ); ?></h2>
+				<h2 id="oais-insights-title"><?php echo esc_html__( 'Content insights', 'oblique-ai-crawler-monitor' ); ?></h2>
 				<span class="oais-panel__sub">
 					<?php
 					echo esc_html(
 						sprintf(
 							/* translators: 1: number of undiscovered pages, 2: coverage percent. */
-							__( '%1$s pages not yet found by AI · %2$s%% coverage', 'oblique-ai-scout' ),
+							__( '%1$s pages not yet found by AI · %2$s%% coverage', 'oblique-ai-crawler-monitor' ),
 							number_format_i18n( $oblique_undiscovered ),
 							number_format_i18n( $oblique_coverage )
 						)
@@ -432,16 +432,16 @@ $oblique_export_url = add_query_arg(
 						$oblique_level = $oblique_score >= 70 ? 'good' : ( $oblique_score >= 40 ? 'mid' : 'low' );
 						?>
 						<div class="oais-insight-card">
-							<svg class="oais-score oais-score--<?php echo esc_attr( $oblique_level ); ?>" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="<?php /* translators: %d = score out of 100. */ echo esc_attr( sprintf( __( 'AI Discovery Score %d of 100', 'oblique-ai-scout' ), $oblique_score ) ); ?>">
+							<svg class="oais-score oais-score--<?php echo esc_attr( $oblique_level ); ?>" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="<?php /* translators: %d = score out of 100. */ echo esc_attr( sprintf( __( 'AI Discovery Score %d of 100', 'oblique-ai-crawler-monitor' ), $oblique_score ) ); ?>">
 								<circle class="oais-score__track" cx="24" cy="24" r="20" fill="none" stroke-width="4"/>
 								<circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="<?php echo esc_attr( round( 125.66 * $oblique_score / 100, 2 ) ); ?> 125.66" stroke-linecap="round" transform="rotate(-90 24 24)"/>
 								<text class="oais-score__value" x="24" y="28" text-anchor="middle"><?php echo (int) $oblique_score; ?></text>
 							</svg>
 							<div class="oais-insight-card__info">
-								<a href="<?php echo esc_url( get_edit_post_link( $oblique_pg['id'] ) ); ?>" class="oais-insight-card__title"><?php echo esc_html( $oblique_pg['title'] ? $oblique_pg['title'] : __( '(untitled)', 'oblique-ai-scout' ) ); ?></a>
+								<a href="<?php echo esc_url( get_edit_post_link( $oblique_pg['id'] ) ); ?>" class="oais-insight-card__title"><?php echo esc_html( $oblique_pg['title'] ? $oblique_pg['title'] : __( '(untitled)', 'oblique-ai-crawler-monitor' ) ); ?></a>
 								<span class="oais-insight-card__type"><?php echo esc_html( $oblique_pg['type'] ); ?></span>
 							</div>
-							<a href="<?php echo esc_url( $oblique_pg['permalink'] ); ?>" target="_blank" rel="noopener" class="button button-small" aria-label="<?php /* translators: %s = page title. */ echo esc_attr( sprintf( __( 'View %s', 'oblique-ai-scout' ), $oblique_pg['title'] ) ); ?>"><span class="dashicons dashicons-external" aria-hidden="true"></span></a>
+							<a href="<?php echo esc_url( $oblique_pg['permalink'] ); ?>" target="_blank" rel="noopener" class="button button-small" aria-label="<?php /* translators: %s = page title. */ echo esc_attr( sprintf( __( 'View %s', 'oblique-ai-crawler-monitor' ), $oblique_pg['title'] ) ); ?>"><span class="dashicons dashicons-external" aria-hidden="true"></span></a>
 						</div>
 					<?php endforeach; ?>
 				</div>
@@ -449,7 +449,7 @@ $oblique_export_url = add_query_arg(
 					<p class="oais-insight-more">
 						<?php
 						/* translators: %s = remaining pages. */
-						echo esc_html( sprintf( __( '+ %s more pages need attention.', 'oblique-ai-scout' ), number_format_i18n( $oblique_undiscovered - 6 ) ) );
+						echo esc_html( sprintf( __( '+ %s more pages need attention.', 'oblique-ai-crawler-monitor' ), number_format_i18n( $oblique_undiscovered - 6 ) ) );
 						?>
 					</p>
 				<?php endif; ?>
@@ -462,7 +462,7 @@ $oblique_export_url = add_query_arg(
 			<?php
 			printf(
 				/* translators: 1: Oblique Code link, 2: number of bot signatures. */
-				esc_html__( 'Built by %1$s · Identifying %2$s AI bots by user agent, locally. A match is what a request claims, not a verified bot.', 'oblique-ai-scout' ),
+				esc_html__( 'Built by %1$s · Identifying %2$s AI bots by user agent, locally. A match is what a request claims, not a verified bot.', 'oblique-ai-crawler-monitor' ),
 				'<a href="https://obliquecode.com" target="_blank" rel="noopener">Oblique Code</a>',
 				esc_html( number_format_i18n( Oblique_Bot_Detector::get_bot_count() ) )
 			);
