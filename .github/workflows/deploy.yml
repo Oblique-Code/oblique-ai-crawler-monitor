@@ -30,7 +30,7 @@ jobs:
 
       - name: Check version (tag = plugin Version = readme Stable tag)
         run: |
-          HEADER=$(sed -n 's/^ \* Version: *//p' oblique-ai-scout.php)
+          HEADER=$(sed -n 's/^ \* Version: *//p' oblique-ai-crawler-monitor.php)
           STABLE=$(sed -n 's/^Stable tag: *//p' readme.txt)
           echo "Plugin Version: $HEADER | readme Stable tag: $STABLE"
           if [ "$HEADER" != "$STABLE" ]; then
@@ -60,7 +60,7 @@ jobs:
         env:
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
-          SLUG: oblique-ai-scout
+          SLUG: oblique-ai-crawler-monitor
           # VERSION comes from the check step above; .distignore decides what ships.
 
       - name: Attach zip to the GitHub release

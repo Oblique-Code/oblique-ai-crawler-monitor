@@ -2,7 +2,7 @@
 #
 # Build an installable release zip from the committed tree.
 #
-# Usage: bin/build-zip.sh            -> build/oblique-ai-scout-<version>.zip
+# Usage: bin/build-zip.sh            -> build/oblique-ai-crawler-monitor-<version>.zip
 #
 # Uses `git archive`, so only committed files are included and everything marked
 # export-ignore in .gitattributes (docs, tooling, tests) is left out.
@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-SLUG=oblique-ai-scout
+SLUG=oblique-ai-crawler-monitor
 VERSION=$(sed -n 's/^ \* Version: *//p' "$SLUG.php")
 STABLE=$(sed -n 's/^Stable tag: *//p' readme.txt)
 

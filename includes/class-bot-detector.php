@@ -302,13 +302,13 @@ class Oblique_Bot_Detector {
 	 */
 	public static function get_category_labels() {
 		return array(
-			'training' => __( 'AI training crawler', 'oblique-ai-scout' ),
-			'search'   => __( 'AI search crawler', 'oblique-ai-scout' ),
-			'user'     => __( 'User-triggered fetcher', 'oblique-ai-scout' ),
-			'agent'    => __( 'Browser agent', 'oblique-ai-scout' ),
-			'preview'  => __( 'Social preview bot', 'oblique-ai-scout' ),
-			'general'  => __( 'General-purpose crawler', 'oblique-ai-scout' ),
-			'other'    => __( 'Other', 'oblique-ai-scout' ),
+			'training' => __( 'AI training crawler', 'oblique-ai-crawler-monitor' ),
+			'search'   => __( 'AI search crawler', 'oblique-ai-crawler-monitor' ),
+			'user'     => __( 'User-triggered fetcher', 'oblique-ai-crawler-monitor' ),
+			'agent'    => __( 'Browser agent', 'oblique-ai-crawler-monitor' ),
+			'preview'  => __( 'Social preview bot', 'oblique-ai-crawler-monitor' ),
+			'general'  => __( 'General-purpose crawler', 'oblique-ai-crawler-monitor' ),
+			'other'    => __( 'Other', 'oblique-ai-crawler-monitor' ),
 		);
 	}
 

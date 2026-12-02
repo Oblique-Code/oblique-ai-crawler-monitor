@@ -1,5 +1,5 @@
 {
-	"name": "oblique-code/oblique-ai-scout",
+	"name": "oblique-code/oblique-ai-crawler-monitor",
 	"description": "Track and log AI/LLM crawler visits on WordPress.",
 	"type": "wordpress-plugin",
 	"license": "GPL-2.0-or-later",

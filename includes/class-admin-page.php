@@ -111,15 +111,19 @@ class Oblique_Admin_Page {
 	}
 
 	/**
+	 * Hook suffixes returned when the admin pages are registered.
+	 *
+	 * @var string[]
+	 */
+	private static $hook_suffixes = array();
+
+	/**
 	 * Hook suffixes / screen IDs of the plugin's admin pages.
 	 *
 	 * @return array
 	 */
 	private static function screen_ids() {
-		return array(
-			'toplevel_page_oblique-ai-scout',
-			'ai-scout_page_oblique-ai-scout-settings',
-		);
+		return array_filter( self::$hook_suffixes );
 	}
 
 	/**
@@ -128,12 +132,13 @@ class Oblique_Admin_Page {
 	 * @return void
 	 */
 	public static function register_menus() {
-		// Main dashboard page.
-		add_menu_page(
-			__( 'AI Scout', 'oblique-ai-scout' ),
-			__( 'AI Scout', 'oblique-ai-scout' ),
+		// Main dashboard page. Hook suffixes are stored rather than hard-coded:
+		// WordPress derives the submenu one from the (translatable) menu title.
+		self::$hook_suffixes['dashboard'] = add_menu_page(
+			__( 'AI Crawler Monitor', 'oblique-ai-crawler-monitor' ),
+			__( 'Crawler Monitor', 'oblique-ai-crawler-monitor' ),
 			'manage_options',
-			'oblique-ai-scout',
+			'oblique-ai-crawler-monitor',
 			array( __CLASS__, 'render_dashboard' ),
 			'data:image/svg+xml;base64,' . base64_encode( self::MENU_ICON_SVG ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- data URI for the menu icon, as documented for add_menu_page().
 			80
@@ -141,21 +146,21 @@ class Oblique_Admin_Page {
 
 		// Submenu: Dashboard (same as parent).
 		add_submenu_page(
-			'oblique-ai-scout',
-			__( 'Dashboard', 'oblique-ai-scout' ),
-			__( 'Dashboard', 'oblique-ai-scout' ),
+			'oblique-ai-crawler-monitor',
+			__( 'Dashboard', 'oblique-ai-crawler-monitor' ),
+			__( 'Dashboard', 'oblique-ai-crawler-monitor' ),
 			'manage_options',
-			'oblique-ai-scout',
+			'oblique-ai-crawler-monitor',
 			array( __CLASS__, 'render_dashboard' )
 		);
 
 		// Submenu: Settings.
-		add_submenu_page(
-			'oblique-ai-scout',
-			__( 'Settings', 'oblique-ai-scout' ),
-			__( 'Settings', 'oblique-ai-scout' ),
+		self::$hook_suffixes['settings'] = add_submenu_page(
+			'oblique-ai-crawler-monitor',
+			__( 'Settings', 'oblique-ai-crawler-monitor' ),
+			__( 'Settings', 'oblique-ai-crawler-monitor' ),
 			'manage_options',
-			'oblique-ai-scout-settings',
+			'oblique-ai-crawler-monitor-settings',
 			array( __CLASS__, 'render_settings' )
 		);
 	}
@@ -172,14 +177,14 @@ class Oblique_Admin_Page {
 		}
 
 		wp_enqueue_style(
-			'oblique-ai-scout-admin',
+			'oblique-ai-crawler-monitor-admin',
 			OBLIQUE_AI_SCOUT_PLUGIN_URL . 'assets/admin.css',
 			array(),
 			OBLIQUE_AI_SCOUT_VERSION
 		);
 
 		wp_enqueue_script(
-			'oblique-ai-scout-admin',
+			'oblique-ai-crawler-monitor-admin',
 			OBLIQUE_AI_SCOUT_PLUGIN_URL . 'assets/admin.js',
 			array( 'jquery' ),
 			OBLIQUE_AI_SCOUT_VERSION,
@@ -187,16 +192,16 @@ class Oblique_Admin_Page {
 		);
 
 		wp_localize_script(
-			'oblique-ai-scout-admin',
+			'oblique-ai-crawler-monitor-admin',
 			'obliqueScout',
 			array(
 				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 				'nonce'   => wp_create_nonce( 'oblique_ai_scout_nonce' ),
 				'i18n'    => array(
-					'copied'        => __( 'Copied to clipboard!', 'oblique-ai-scout' ),
-					'copyFail'      => __( 'Press Ctrl+C (Cmd+C on Mac) to copy the selected patterns.', 'oblique-ai-scout' ),
-					'confirmDelete' => __( 'Delete selected entries?', 'oblique-ai-scout' ),
-					'confirmPurge'  => __( 'Permanently delete ALL log data? This cannot be undone.', 'oblique-ai-scout' ),
+					'copied'        => __( 'Copied to clipboard!', 'oblique-ai-crawler-monitor' ),
+					'copyFail'      => __( 'Press Ctrl+C (Cmd+C on Mac) to copy the selected patterns.', 'oblique-ai-crawler-monitor' ),
+					'confirmDelete' => __( 'Delete selected entries?', 'oblique-ai-crawler-monitor' ),
+					'confirmPurge'  => __( 'Permanently delete ALL log data? This cannot be undone.', 'oblique-ai-crawler-monitor' ),
 				),
 			)
 		);
@@ -209,7 +214,7 @@ class Oblique_Admin_Page {
 	 */
 	public static function render_dashboard() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have sufficient permissions.', 'oblique-ai-scout' ) );
+			wp_die( esc_html__( 'You do not have sufficient permissions.', 'oblique-ai-crawler-monitor' ) );
 		}
 
 		include OBLIQUE_AI_SCOUT_PLUGIN_DIR . 'includes/views/dashboard.php';
@@ -222,7 +227,7 @@ class Oblique_Admin_Page {
 	 */
 	public static function render_settings() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have sufficient permissions.', 'oblique-ai-scout' ) );
+			wp_die( esc_html__( 'You do not have sufficient permissions.', 'oblique-ai-crawler-monitor' ) );
 		}
 
 		include OBLIQUE_AI_SCOUT_PLUGIN_DIR . 'includes/views/settings.php';

@@ -1,14 +1,14 @@
 <?php
 /**
- * Plugin Name: AI Scout - AI Bot & LLM Crawler Monitor
- * Plugin URI:  https://github.com/Oblique-Code/oblique-ai-scout
+ * Plugin Name: Oblique AI Crawler Monitor
+ * Plugin URI:  https://github.com/Oblique-Code/oblique-ai-crawler-monitor
  * Description: See which AI bots and LLM crawlers visit your site and what they read. Identifies 110+ AI bots, including GPTBot, ClaudeBot, PerplexityBot and Google-Agent, with no external requests.
  * Version:     1.0.1
  * Author:      Oblique Code
  * Author URI:  https://github.com/Oblique-Code
  * License:     GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain: oblique-ai-scout
+ * Text Domain: oblique-ai-crawler-monitor
  * Requires at least: 5.8
  * Requires PHP: 7.4
  *
@@ -219,8 +219,8 @@ add_filter( 'plugin_action_links_' . OBLIQUE_AI_SCOUT_PLUGIN_BASENAME, 'oblique_
  * @return array Modified links.
  */
 function oblique_ai_scout_action_links( $links ) {
-	$dashboard_link = '<a href="' . esc_url( admin_url( 'admin.php?page=oblique-ai-scout' ) ) . '">'
-		. esc_html__( 'Dashboard', 'oblique-ai-scout' ) . '</a>';
+	$dashboard_link = '<a href="' . esc_url( admin_url( 'admin.php?page=oblique-ai-crawler-monitor' ) ) . '">'
+		. esc_html__( 'Dashboard', 'oblique-ai-crawler-monitor' ) . '</a>';
 	array_unshift( $links, $dashboard_link );
 	return $links;
 }

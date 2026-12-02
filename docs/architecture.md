@@ -3,7 +3,7 @@
 ## File map
 
 ```
-oblique-ai-scout.php            Bootstrap: constants, activation/deactivation, DB schema,
+oblique-ai-crawler-monitor.php            Bootstrap: constants, activation/deactivation, DB schema,
                                 DB upgrade check, daily cleanup cron, plugin action link
 uninstall.php                   Drops tables, options, transients and cron on delete
 includes/
@@ -90,8 +90,8 @@ and prunes the aggregate table with the same cut-off.
 
 | Screen | Slug | Hook suffix | Capability |
 | --- | --- | --- | --- |
-| Dashboard | `oblique-ai-scout` | `toplevel_page_oblique-ai-scout` | `manage_options` |
-| Settings | `oblique-ai-scout-settings` | `ai-scout_page_oblique-ai-scout-settings` | `manage_options` |
+| Dashboard | `oblique-ai-crawler-monitor` | `toplevel_page_oblique-ai-crawler-monitor` | `manage_options` |
+| Settings | `oblique-ai-crawler-monitor-settings` | `ai-scout_page_oblique-ai-crawler-monitor-settings` | `manage_options` |
 
 State-changing actions (delete selected, purge all, CSV export) are each protected by a
 capability check and a nonce.

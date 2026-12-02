@@ -1,6 +1,6 @@
-# AI Scout — Project Documentation
+# Oblique AI Crawler Monitor — Project Documentation
 
-Internal documentation for maintaining, testing, releasing and growing AI Scout (slug `oblique-ai-scout`).
+Internal documentation for maintaining, testing, releasing and growing Oblique AI Crawler Monitor (slug `oblique-ai-crawler-monitor`).
 These docs live in the Git repository only. They are excluded from the release zip
 (see `.gitattributes` / `.distignore`).
 
@@ -32,5 +32,5 @@ composer install                 # dev tools (PHPCS, WPCS, PHPCompatibility)
 composer lint                    # coding standards + deprecated-function check
 composer lint:fix                # auto-fix formatting
 bin/bump-version.sh 1.0.2        # bump version in every place it is declared
-bin/build-zip.sh                 # build/oblique-ai-scout-<version>.zip from HEAD
+bin/build-zip.sh                 # build/oblique-ai-crawler-monitor-<version>.zip from HEAD
 ```

@@ -65,7 +65,7 @@ class Oblique_Robots_Checker {
 		if ( ! $user_agent ) {
 			return array(
 				'status'  => 'unknown',
-				'message' => __( 'Unknown bot', 'oblique-ai-scout' ),
+				'message' => __( 'Unknown bot', 'oblique-ai-crawler-monitor' ),
 			);
 		}
 
@@ -74,7 +74,7 @@ class Oblique_Robots_Checker {
 		if ( false === $robots_content ) {
 			return array(
 				'status'  => 'unknown',
-				'message' => __( 'Could not fetch robots.txt', 'oblique-ai-scout' ),
+				'message' => __( 'Could not fetch robots.txt', 'oblique-ai-crawler-monitor' ),
 			);
 		}
 
@@ -83,8 +83,8 @@ class Oblique_Robots_Checker {
 		return array(
 			'status'  => $is_blocked ? 'blocked' : 'allowed',
 			'message' => $is_blocked
-				? __( 'Blocked by robots.txt', 'oblique-ai-scout' )
-				: __( 'Allowed', 'oblique-ai-scout' ),
+				? __( 'Blocked by robots.txt', 'oblique-ai-crawler-monitor' )
+				: __( 'Allowed', 'oblique-ai-crawler-monitor' ),
 		);
 	}
 

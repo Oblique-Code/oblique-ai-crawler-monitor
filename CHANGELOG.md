@@ -1,12 +1,16 @@
 # Changelog
 
-All notable changes to AI Scout (slug `oblique-ai-scout`) are documented here.
+All notable changes to Oblique AI Crawler Monitor (slug `oblique-ai-crawler-monitor`) are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/). The user-facing summary of each
 release also goes in the `== Changelog ==` section of `readme.txt`.
 
 ## [Unreleased]
+
+### Changed
+- Renamed to "Oblique AI Crawler Monitor" with the slug and text domain `oblique-ai-crawler-monitor`, following WordPress.org plugin review (distinctive leading identifier). Admin menu: "Crawler Monitor". Internal prefixes, options and database tables are unchanged.
+- Admin asset loading no longer hard-codes the Settings screen's hook name, which WordPress derives from the translatable menu title.
 
 ## [1.0.1] - 2026-11-30
 
@@ -111,6 +115,6 @@ First public release.
 - Initial release: detection of 56+ AI crawlers, dashboard, Content Insights,
   CSV export, robots.txt checker, cache-plugin guidance, daily 90-day cleanup.
 
-[Unreleased]: https://github.com/Oblique-Code/oblique-ai-scout/compare/v1.0.1...HEAD
-[1.0.1]: https://github.com/Oblique-Code/oblique-ai-scout/compare/v1.0.0...v1.0.1
-[1.0.0]: https://github.com/Oblique-Code/oblique-ai-scout/releases/tag/v1.0.0
+[Unreleased]: https://github.com/Oblique-Code/oblique-ai-crawler-monitor/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/Oblique-Code/oblique-ai-crawler-monitor/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/Oblique-Code/oblique-ai-crawler-monitor/releases/tag/v1.0.0

@@ -66,7 +66,7 @@ Priority: **P0** = blocks growth or trust, **P1** = should ship, **P2** = nice t
   pro-version-strategy.md §4.
 - [ ] P2: Dashboard widget with a 7-day summary.
 - [ ] P2: Multisite: per-site tables on `wp_initialize_site`; uninstall iterates all sites.
-- [ ] P2: Generate a POT file (`wp i18n make-pot . languages/oblique-ai-scout.pot`) so
+- [ ] P2: Generate a POT file (`wp i18n make-pot . languages/oblique-ai-crawler-monitor.pot`) so
   translators can start early.
 
 ### 1.2.0: Insight depth (weeks 8–10)
@@ -115,6 +115,6 @@ code and share the version number.
 ## Backlog (unscheduled)
 - Gutenberg block or shortcode: public "AI-crawled" badge (opt-in).
 - WP-CLI commands: `wp ai-scout stats`, `wp ai-scout export`, `wp ai-scout purge`.
-- REST API (`/wp-json/oblique-ai-scout/v1/…`) for headless dashboards and the Pro app.
+- REST API (`/wp-json/oblique-ai-crawler-monitor/v1/…`) for headless dashboards and the Pro app.
 - Accessibility audit of admin screens (WCAG 2.2 AA, keyboard-only use, chart text
   alternative table).
