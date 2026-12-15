@@ -2,9 +2,9 @@
 Contributors: obliquecode, nurulanam
 Tags: ai crawler, ai bots, bot tracking, robots.txt, llm
 Requires at least: 5.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -70,6 +70,14 @@ No. The plugin identifies bots by their user agent, which any client can fake. A
 
 Nowhere. All data stays in your WordPress database. No external APIs, no tracking pixels, no SaaS.
 
+= My site is behind a proxy or CDN. Why do all visits show the same IP? =
+
+The plugin stores the address that connected to your server, because forwarding headers such as X-Forwarded-For can be faked by anyone. Behind a load balancer, reverse proxy or CDN that address is the proxy's. Tell the plugin which addresses are your proxies, and it will read the visitor's address from the header they add:
+
+`add_filter( 'oblique_ai_scout_trusted_proxies', function () { return array( '10.0.0.0/8' ); } );`
+
+Use your proxy's real IP addresses or ranges. If it sends the standard `Forwarded` header instead, also add `add_filter( 'oblique_ai_scout_trusted_proxy_header', function () { return 'Forwarded'; } );`.
+
 = How long is data retained? =
 
 90 days by default. Choose anywhere from 7 to 365 days under Crawler Monitor → Settings; a daily cleanup removes older visits. Developers can also filter `oblique_ai_scout_days_to_keep`.
@@ -93,6 +101,16 @@ This plugin does not connect to any external service. Bot icons are generated lo
 3. Settings — robots.txt status, data management, and cache exclusion setup
 
 == Changelog ==
+
+= 1.0.2 =
+* Security: visitor IP addresses can no longer be faked with an X-Forwarded-For header. Sites behind a proxy or CDN can name it with the `oblique_ai_scout_trusted_proxies` filter.
+* Fix: robots.txt status now understands `*` and `$` patterns and longest-match rules, as crawlers do.
+* Fix: Content Insights no longer lists posts that were unpublished, made private or deleted in the last few hours.
+* Fix: Content Insights used the database clock instead of the site's timezone.
+* Dashboard and settings screens now use the full width of the screen.
+* Fix: button icons are centred.
+* The Documentation link in Settings now opens the plugin docs.
+* Tested up to WordPress 7.2.
 
 = 1.0.1 =
 * Renamed to Oblique AI Crawler Monitor.
@@ -133,6 +151,9 @@ This plugin does not connect to any external service. Bot icons are generated lo
 * Privacy-first: zero external API calls
 
 == Upgrade Notice ==
+
+= 1.0.2 =
+Security fix: visitor IP addresses could be faked with a request header. Behind a proxy or CDN, see the FAQ to keep logging real visitor IPs.
 
 = 1.0.1 =
 First public release: redesigned dashboard and settings, 110+ AI bots in 6 categories, tested with WordPress 7.1.

@@ -360,6 +360,9 @@ class Oblique_Logger {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$deleted = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE id IN ({$placeholders})", $ids ) );
+		if ( $deleted > 0 ) {
+			Oblique_Blindspot_Analyzer::flush_cache();
+		}
 
 		return $deleted;
 	}
@@ -383,6 +386,9 @@ class Oblique_Logger {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$deleted = (int) $wpdb->query( $wpdb->prepare( $sql, $args ) );
+		if ( $deleted > 0 ) {
+			Oblique_Blindspot_Analyzer::flush_cache();
+		}
 
 		return $deleted;
 	}
@@ -401,8 +407,9 @@ class Oblique_Logger {
 		$results = $wpdb->get_col(
 			$wpdb->prepare(
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from $wpdb->prefix is safe.
-				"SELECT DISTINCT url_path FROM {$table} WHERE hit_at >= DATE_SUB(NOW(), INTERVAL %d DAY)",
-				$days
+				"SELECT DISTINCT url_path FROM {$table} WHERE hit_at >= %s",
+				// hit_at is stored in site-local time; the database clock may be in another zone.
+				wp_date( 'Y-m-d H:i:s', time() - absint( $days ) * DAY_IN_SECONDS )
 			)
 		);
 

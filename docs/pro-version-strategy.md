@@ -157,6 +157,7 @@ third-party developers get them too:
 
 | Free (forever) | Pro |
 | --- | --- |
+| Dashboard and CSV export for people | **MCP connection** (lead Pro feature, §10): ask Claude, ChatGPT or Cursor about your AI crawler traffic, read-only |
 | Detection of all bots (list keeps growing) | **Verified bots**: published IP ranges, reverse DNS and Web Bot Auth signatures (Google-Agent, Exa, ShapBot, Claude-Agent) to flag spoofed UAs |
 | Dashboard, timeline, leaderboard, 30-day chart | Longer history, comparisons, custom ranges |
 | Content Insights + Discovery Score | Per-post AI visibility reports and recommendations |
@@ -200,6 +201,8 @@ feature set). Confirm on the official pricing page before setting prices.
 □ Free 1.1.0 shipped with Freemius SDK (opt-in) + internal hooks
 □ Full-source repo private (or public repo receives free build only)
 □ Pro code in includes/pro/, listed in @fs_premium_only
+□ MCP: abilities registered only in Pro, read-only, manage_options, no IPs in output;
+  tested with the MCP Adapter and a real client; requires WordPress 6.9+ (§10)
 □ Freemius sandbox: purchase, activate, deactivate, expire, refund, upgrade free→premium,
   downgrade → data intact, features follow license state
 □ Generated free zip: no premium code (grep), Plugin Check "No errors found"
@@ -208,3 +211,51 @@ feature set). Confirm on the official pricing page before setting prices.
 □ Beta with 10–20 free users (Freemius beta channel)
 □ Release: deploy to Freemius → release premium → commit free zip to WP.org SVN
 ```
+
+## 10. MCP connection (lead Pro feature)
+
+**Decision (December 2026):** Pro offers an MCP (Model Context Protocol) connection, so site owners can ask an AI assistant questions like "which AI bots visited my pricing page this month?" and get answers from their own crawler data.
+
+### How it is built
+
+WordPress provides the pieces, so Pro does not ship its own MCP server:
+
+- **Abilities API** (in WordPress core since 6.9): Pro registers each tool with `wp_register_ability()` inside the `wp_abilities_api_init` hook, with input and output schemas and a required `permission_callback`.
+- **MCP Adapter** (WordPress's official plugin, `WordPress/mcp-adapter`): it exposes registered abilities to MCP clients. Abilities are only exposed when Pro marks them public for MCP in their metadata. Check the adapter's current docs for the exact key before building; guides differ.
+- Authentication is the adapter's (WordPress application passwords or its supported methods). Every ability's permission callback requires `manage_options`.
+
+### First tools (all read-only)
+
+| Ability | Returns |
+| --- | --- |
+| `oblique-ai-crawler-monitor/visit-summary` | Totals for a date range: visits, unique bots, AI coverage |
+| `oblique-ai-crawler-monitor/top-bots` | Bots by visits, with category and official/reported status |
+| `oblique-ai-crawler-monitor/page-visits` | AI bot visits for one page or the top pages |
+| `oblique-ai-crawler-monitor/unvisited-pages` | Published pages no AI bot has visited (Content Insights) |
+| `oblique-ai-crawler-monitor/robots-status` | Which AI bots robots.txt allows or blocks |
+
+Each tool calls the existing `Oblique_Logger` / `Oblique_Blindspot_Analyzer` methods, never its own SQL. No tool changes data. Writing tools (purge, robots.txt changes) need a separate decision and confirmation design.
+
+### Privacy rules
+
+- Tools return totals, page paths, bot names and categories only, **never IP addresses or full user agents**, even when IP storage is on.
+- Date ranges are capped (for example, 365 days) and results are paged, so one call can't dump the whole log.
+- The readme's privacy section says what an MCP client can read, and that nothing is sent anywhere unless the site owner connects a client.
+
+### What the free plugin does now (roadmap 1.1.0)
+
+- Keeps all queries in `Oblique_Logger` as a stable internal API, and adds the per-page queries the tools need.
+- Registers **no** abilities and no MCP endpoint. Read-only abilities in free would let anyone expose them with the official MCP Adapter, which would give the Pro feature away.
+- Adds the `oblique_ai_scout_loaded` action, so Pro can register its abilities from `includes/pro/` (or an add-on).
+
+### WordPress.org rules for this
+
+- **#5 No trialware:** the free plugin has no MCP code, no disabled MCP settings and no "locked" MCP screen. A single line on our own settings screen saying Pro adds an MCP connection is fine (section 8).
+- **Requirements:** the MCP connection needs WordPress 6.9+ and the MCP Adapter plugin. Pro checks for both (`function_exists( 'wp_register_ability' )`) and shows a clear notice on its own screen when something is missing. The free plugin's minimum WordPress version doesn't change.
+- **Repository:** MCP code is premium code. It goes in the private full-source repo (section 2), never in the public GitHub repo.
+
+### Testing before release
+
+- Integration tests: each ability's schema, permission callback (denied for non-admins), and output with seeded data. Output never contains an IP.
+- End-to-end with the MCP Adapter and one real client (for example, Claude Desktop) on a test site.
+- Generated free zip: no ability registration, no `mcp` strings (grep), Plugin Check clean.

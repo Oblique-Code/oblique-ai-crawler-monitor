@@ -47,3 +47,19 @@ jobs:
       - uses: wordpress/plugin-check-action@v1
         with:
           build-dir: 'dist/oblique-ai-crawler-monitor'
+
+  integration:
+    name: Integration tests (WordPress ${{ matrix.wp }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # Oldest WordPress the SQLite drop-in runs on; 5.8 (our minimum) needs MySQL.
+        wp: ['6.4', 'latest']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          tools: wp-cli
+          extensions: pdo_sqlite, sqlite3
+      - run: bash tests/integration/run.sh ${{ matrix.wp }}
