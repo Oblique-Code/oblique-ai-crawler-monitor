@@ -8,7 +8,7 @@ release also goes in the `== Changelog ==` section of `readme.txt`.
 
 ## [Unreleased]
 
-## [1.0.2] - 2026-12-13
+## [1.0.2] - 2026-12-15
 
 ### Security
 - **IP spoofing:** the visitor IP no longer comes from `X-Forwarded-For`, which any client can set.
