@@ -62,10 +62,13 @@ echo
 echo "== HTTP"
 bash "$PLUGIN_DIR/tests/integration/test-http.sh" "$WP_DIR" "$BASE" || STATUS=1
 
-if grep -qiE "PHP (Warning|Notice|Deprecated|Fatal)" "$WORK/server.log"; then
+# PHP's own startup messages ("in Unknown on line 0", e.g. JIT vs Xdebug) come
+# from the machine's PHP setup, not from WordPress or the plugin: leave them out.
+WARNINGS=$(grep -iE "PHP (Warning|Notice|Deprecated|Fatal)" "$WORK/server.log" | grep -v "in Unknown on line 0" || true)
+if [ -n "$WARNINGS" ]; then
 	echo
 	echo "PHP warnings while serving requests:"
-	grep -iE "PHP (Warning|Notice|Deprecated|Fatal)" "$WORK/server.log" | head -20
+	echo "$WARNINGS" | head -20
 	STATUS=1
 fi
 exit "$STATUS"

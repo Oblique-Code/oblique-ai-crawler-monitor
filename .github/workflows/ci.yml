@@ -62,4 +62,6 @@ jobs:
           php-version: '8.1'
           tools: wp-cli
           extensions: pdo_sqlite, sqlite3
+          # No Xdebug/PCOV: they disable the JIT with a startup warning that fails the run.
+          coverage: none
       - run: bash tests/integration/run.sh ${{ matrix.wp }}
