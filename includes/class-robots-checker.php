@@ -128,20 +128,44 @@ class Oblique_Robots_Checker {
 	}
 
 	/**
-	 * Parse robots.txt content to determine if a user agent is blocked from the whole site.
+	 * Whether robots.txt blocks a user agent from the whole site.
 	 *
-	 * Follows RFC 9309 grouping: consecutive User-agent lines share one group; a bot
-	 * obeys the group(s) naming it, or the "*" group if none does. "Blocked" means
-	 * the group disallows "/" without also allowing "/" (on equal length, Allow wins).
+	 * "Blocked" means the site root "/" is disallowed for the bot (see is_path_allowed()).
 	 *
 	 * @param string $content   robots.txt content.
 	 * @param string $target_ua User agent token to check.
 	 * @return bool True if blocked, false if allowed.
 	 */
 	private static function parse_robots_txt( $content, $target_ua ) {
+		return ! self::is_path_allowed( $content, $target_ua, '/' );
+	}
+
+	/**
+	 * Whether robots.txt allows a user agent to fetch a path (RFC 9309).
+	 *
+	 * - Consecutive User-agent lines share one group; groups naming the same bot
+	 *   are merged. A bot obeys the group(s) naming it, or the "*" group if none does,
+	 *   even when its own group has no rules.
+	 * - Product tokens are compared case-insensitively; rules are case-sensitive.
+	 * - "*" in a rule matches any characters; a trailing "$" anchors the end.
+	 * - The longest matching rule wins; on equal length, Allow wins.
+	 * - Empty rules and lines without "field: value" are ignored. No matching rule
+	 *   means allowed.
+	 *
+	 * @since 1.0.2
+	 *
+	 * @param string $content   robots.txt content.
+	 * @param string $target_ua User agent token, e.g. "GPTBot".
+	 * @param string $path      URL path, with query string if any; starts with "/".
+	 * @return bool
+	 */
+	public static function is_path_allowed( $content, $target_ua, $path = '/' ) {
 		$target       = strtolower( trim( $target_ua ) );
 		$groups       = array();
 		$in_ua_header = false;
+
+		// A UTF-8 byte order mark at the start of the file is not part of the first line.
+		$content = preg_replace( '/^\xEF\xBB\xBF/', '', (string) $content );
 
 		foreach ( preg_split( '/\r\n|\r|\n/', (string) $content ) as $line ) {
 			$line = trim( (string) preg_replace( '/#.*$/', '', $line ) );
@@ -165,37 +189,56 @@ class Oblique_Robots_Checker {
 			}
 
 			$in_ua_header = false;
-			if ( ( 'allow' === $key || 'disallow' === $key ) && ! empty( $groups ) ) {
+			if ( ( 'allow' === $key || 'disallow' === $key ) && '' !== $value && ! empty( $groups ) ) {
 				$groups[ count( $groups ) - 1 ]['rules'][] = array( $key, $value );
 			}
 		}
 
-		// Rules from groups naming this bot; fall back to "*" only if none do.
+		// Rules from groups naming this bot; fall back to "*" only if no group names it.
 		$rules = array();
 		foreach ( array( $target, '*' ) as $agent ) {
+			$named = false;
 			foreach ( $groups as $group ) {
 				if ( in_array( $agent, $group['agents'], true ) ) {
+					$named = true;
 					$rules = array_merge( $rules, $group['rules'] );
 				}
 			}
-			if ( ! empty( $rules ) ) {
+			if ( $named ) {
 				break;
 			}
 		}
 
-		$disallow_root = false;
-		$allow_root    = false;
+		$best_length = -1;
+		$allowed     = true;
 		foreach ( $rules as $rule ) {
-			if ( '/' === $rule[1] ) {
-				if ( 'disallow' === $rule[0] ) {
-					$disallow_root = true;
-				} else {
-					$allow_root = true;
-				}
+			if ( ! self::rule_matches( $rule[1], $path ) ) {
+				continue;
+			}
+			$length = strlen( $rule[1] );
+			if ( $length > $best_length || ( $length === $best_length && 'allow' === $rule[0] ) ) {
+				$best_length = $length;
+				$allowed     = 'allow' === $rule[0];
 			}
 		}
 
-		return $disallow_root && ! $allow_root;
+		return $allowed;
+	}
+
+	/**
+	 * Whether a robots.txt rule pattern matches the start of a path.
+	 *
+	 * @param string $pattern Rule value, may contain "*" and a trailing "$".
+	 * @param string $path    URL path.
+	 * @return bool
+	 */
+	private static function rule_matches( $pattern, $path ) {
+		$anchored = '$' === substr( $pattern, -1 );
+		if ( $anchored ) {
+			$pattern = substr( $pattern, 0, -1 );
+		}
+		$regex = '#^' . str_replace( '\*', '.*', preg_quote( $pattern, '#' ) ) . ( $anchored ? '$' : '' ) . '#';
+		return 1 === preg_match( $regex, $path );
 	}
 
 	/**

@@ -14,3 +14,4 @@ composer.lock
 phpcs.xml.dist
 CHANGELOG.md
 /.wordpress-org
+/tests

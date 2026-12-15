@@ -89,29 +89,155 @@ class Oblique_Bot_Detector {
 	}
 
 	/**
-	 * Resolve the client IP address.
+	 * Resolve the client IP address of the current request, anonymized.
 	 *
-	 * Checks X-Forwarded-For first (first token), then falls back to REMOTE_ADDR.
-	 * Anonymizes by zeroing the last IPv4 octet for privacy.
-	 *
-	 * @return string Anonymized IP address.
+	 * @return string Anonymized IP address, or '' when none is valid.
 	 */
 	private static function resolve_ip() {
-		$ip = '';
+		/**
+		 * Filter the reverse proxies whose forwarding header may be trusted.
+		 *
+		 * By default none: REMOTE_ADDR is used as it is, because X-Forwarded-For and
+		 * Forwarded are set by the client and can say anything. Behind a load balancer
+		 * or CDN, list its addresses or CIDR ranges (e.g. '10.0.0.0/8').
+		 *
+		 * @since 1.0.2
+		 *
+		 * @param string[] $proxies IP addresses or CIDR ranges.
+		 */
+		$proxies = (array) apply_filters( 'oblique_ai_scout_trusted_proxies', array() );
 
-		if ( isset( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
-			$xff   = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) );
-			$parts = array_map( 'trim', explode( ',', $xff ) );
-			if ( ! empty( $parts[0] ) ) {
-				$ip = $parts[0];
+		/**
+		 * Filter which header a trusted proxy puts the client address in.
+		 *
+		 * @since 1.0.2
+		 *
+		 * @param string $header 'X-Forwarded-For' (default) or 'Forwarded'.
+		 */
+		$header = (string) apply_filters( 'oblique_ai_scout_trusted_proxy_header', 'X-Forwarded-For' );
+
+		$server = array();
+		foreach ( array( 'REMOTE_ADDR', 'HTTP_X_FORWARDED_FOR', 'HTTP_FORWARDED' ) as $key ) {
+			if ( isset( $_SERVER[ $key ] ) ) {
+				$server[ $key ] = sanitize_text_field( wp_unslash( $_SERVER[ $key ] ) );
 			}
 		}
 
-		if ( '' === $ip && isset( $_SERVER['REMOTE_ADDR'] ) ) {
-			$ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) );
+		return self::anonymize_ip( self::resolve_client_ip( $server, $proxies, $header ) );
+	}
+
+	/**
+	 * Find the client IP address from server variables.
+	 *
+	 * REMOTE_ADDR is the only address the web server saw for itself. A forwarding
+	 * header is read only when REMOTE_ADDR is one of $trusted_proxies; it is then walked
+	 * from the right (the hop nearest this server), skipping trusted proxies, and the
+	 * first other address is the client. A malformed entry stops the walk and the
+	 * last trusted hop is used, so a forged or broken header never yields an address
+	 * the proxy did not see.
+	 *
+	 * @since 1.0.2
+	 *
+	 * @param array    $server          Server variables, like $_SERVER (unslashed).
+	 * @param string[] $trusted_proxies IP addresses or CIDR ranges of trusted proxies.
+	 * @param string   $header          'X-Forwarded-For' or 'Forwarded'.
+	 * @return string Valid IP address, or '' when REMOTE_ADDR is missing or invalid.
+	 */
+	public static function resolve_client_ip( $server, $trusted_proxies = array(), $header = 'X-Forwarded-For' ) {
+		$remote = isset( $server['REMOTE_ADDR'] ) && is_string( $server['REMOTE_ADDR'] ) ? trim( $server['REMOTE_ADDR'] ) : '';
+		if ( ! filter_var( $remote, FILTER_VALIDATE_IP ) ) {
+			return '';
 		}
 
-		return self::anonymize_ip( $ip );
+		$trusted_proxies = array_values( array_filter( array_map( 'strval', (array) $trusted_proxies ) ) );
+		if ( empty( $trusted_proxies ) || ! self::ip_matches( $remote, $trusted_proxies ) ) {
+			return $remote;
+		}
+
+		$is_forwarded = 'forwarded' === strtolower( trim( $header ) );
+		$key          = $is_forwarded ? 'HTTP_FORWARDED' : 'HTTP_X_FORWARDED_FOR';
+		if ( empty( $server[ $key ] ) || ! is_string( $server[ $key ] ) ) {
+			return $remote;
+		}
+
+		$hops   = $is_forwarded ? self::parse_forwarded( $server[ $key ] ) : array_map( 'trim', explode( ',', $server[ $key ] ) );
+		$client = $remote;
+		foreach ( array_reverse( $hops ) as $hop ) {
+			if ( ! filter_var( $hop, FILTER_VALIDATE_IP ) ) {
+				break;
+			}
+			$client = $hop;
+			if ( ! self::ip_matches( $hop, $trusted_proxies ) ) {
+				break;
+			}
+		}
+
+		return $client;
+	}
+
+	/**
+	 * Read the for= addresses from an RFC 7239 Forwarded header, in order.
+	 *
+	 * Ports and IPv6 brackets are removed. Obfuscated or "unknown" nodes come back
+	 * as they are, so they fail IP validation.
+	 *
+	 * @param string $value Header value.
+	 * @return string[]
+	 */
+	private static function parse_forwarded( $value ) {
+		$hops = array();
+		foreach ( explode( ',', $value ) as $element ) {
+			$node = '';
+			foreach ( explode( ';', $element ) as $pair ) {
+				$pair = explode( '=', $pair, 2 );
+				if ( 2 === count( $pair ) && 'for' === strtolower( trim( $pair[0] ) ) ) {
+					$node = trim( trim( $pair[1] ), '"' );
+				}
+			}
+			if ( preg_match( '/^\[([^\]]+)\](?::\d+)?$/', $node, $m ) ) {
+				$node = $m[1];
+			} elseif ( preg_match( '/^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/', $node, $m ) ) {
+				$node = $m[1];
+			}
+			$hops[] = $node;
+		}
+		return $hops;
+	}
+
+	/**
+	 * Whether an IP address is one of a list of addresses or CIDR ranges.
+	 *
+	 * @param string   $ip     Valid IP address.
+	 * @param string[] $ranges IP addresses or CIDR ranges.
+	 * @return bool
+	 */
+	private static function ip_matches( $ip, $ranges ) {
+		$packed = inet_pton( $ip );
+		foreach ( $ranges as $range ) {
+			$parts  = explode( '/', trim( $range ), 2 );
+			$subnet = filter_var( $parts[0], FILTER_VALIDATE_IP ) ? inet_pton( $parts[0] ) : false;
+			if ( false === $subnet || strlen( $subnet ) !== strlen( $packed ) ) {
+				continue;
+			}
+			$max  = strlen( $packed ) * 8;
+			$bits = isset( $parts[1] ) && ctype_digit( $parts[1] ) ? (int) $parts[1] : ( isset( $parts[1] ) ? -1 : $max );
+			if ( $bits < 0 || $bits > $max ) {
+				continue;
+			}
+			$bytes = intdiv( $bits, 8 );
+			$rest  = $bits % 8;
+			if ( substr( $packed, 0, $bytes ) !== substr( $subnet, 0, $bytes ) ) {
+				continue;
+			}
+			if ( 0 === $rest ) {
+				return true;
+			}
+			$mask = ( 0xFF << ( 8 - $rest ) ) & 0xFF;
+			if ( ( ord( $packed[ $bytes ] ) & $mask ) === ( ord( $subnet[ $bytes ] ) & $mask ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -121,9 +247,9 @@ class Oblique_Bot_Detector {
 	 * IPv6: keeps first 4 groups and zeros the rest.
 	 *
 	 * @param string $ip Raw IP address.
-	 * @return string Anonymized IP.
+	 * @return string Anonymized IP, or '' when $ip is not a valid IP address.
 	 */
-	private static function anonymize_ip( $ip ) {
+	public static function anonymize_ip( $ip ) {
 		$ip = trim( $ip );
 		if ( '' === $ip ) {
 			return '';
@@ -155,7 +281,7 @@ class Oblique_Bot_Detector {
 			return strtolower( implode( ':', $out ) ) . '::';
 		}
 
-		return $ip;
+		return '';
 	}
 
 	/**

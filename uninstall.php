@@ -40,6 +40,8 @@ wp_clear_scheduled_hook( 'oblique_prune_logs' );
 delete_transient( 'oblique_ai_scout_robots_txt' );
 
 // Delete blind spot transients (various day values).
-foreach ( array( 7, 30, 90, 365 ) as $oblique_days ) {
+$oblique_days_cached = array_map( 'absint', (array) get_option( 'oblique_ai_scout_blindspot_days', array() ) );
+foreach ( array_unique( array_merge( array( 7, 30, 90, 365 ), $oblique_days_cached ) ) as $oblique_days ) {
 	delete_transient( 'oblique_ai_scout_blindspots_' . $oblique_days );
 }
+delete_option( 'oblique_ai_scout_blindspot_days' );

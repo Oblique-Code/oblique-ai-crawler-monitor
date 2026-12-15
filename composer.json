@@ -18,6 +18,7 @@
 	},
 	"scripts": {
 		"lint": "phpcs",
-		"lint:fix": "phpcbf"
+		"lint:fix": "phpcbf",
+		"test": "bash tests/integration/run.sh"
 	}
 }

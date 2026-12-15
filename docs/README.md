@@ -18,9 +18,9 @@ These docs live in the Git repository only. They are excluded from the release z
 
 | | |
 | --- | --- |
-| Current version | 1.0.1 |
+| Current version | 1.0.2 |
 | Requires WordPress | 5.8+ |
-| Tested up to | 7.1 (verified on 7.1.5) |
+| Tested up to | 7.2 (verified on 7.2) |
 | Requires PHP | 7.4+ (syntax checked through PHP 8.4 in CI) |
 | Coding standard | WordPress Coding Standards 3.x, PHPCompatibilityWP: clean |
 | Plugin Check (WP.org) | No errors on the release build |

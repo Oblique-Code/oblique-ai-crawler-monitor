@@ -10,6 +10,7 @@ release and every new WordPress major or minor version (roughly three times a ye
 | Coding standards | `composer lint` | WPCS violations, unescaped output, unprepared SQL, missing nonces, **deprecated WP functions** |
 | PHP compatibility | `composer lint` (PHPCompatibilityWP) | syntax or functions unavailable in PHP 7.4+ |
 | PHP syntax matrix | CI job `php-lint` (7.4 → 8.4) | parse errors on each supported PHP |
+| Integration tests | `composer test` | IP spoofing, robots.txt rules, stale Content Insights cache, detection, cleanup, real HTTP requests |
 | Plugin Check | `wp plugin check oblique-ai-crawler-monitor` | the same checks WordPress.org runs on submissions |
 
 CI lives in `.github/workflows/ci.yml`.
@@ -108,10 +109,28 @@ curl -A "Mozilla/5.0 (Windows NT 10.0) Chrome/130" http://localhost:8899/   # mu
 | Plugin | WP tested | PHP tested | Plugin Check | Date |
 | --- | --- | --- | --- | --- |
 | 1.0.1 | 7.1.5 | 8.3 runtime; 7.4+ static | No errors | 2026-11-30 |
+| 1.0.2 | 7.2 | 8.3 runtime; 7.4+ static | Pending re-run | 2026-12-15 |
 
-## 5. Planned: automated unit tests
+## 5. Integration tests
 
-Add PHPUnit with the WordPress test suite (`wp scaffold plugin-tests`) for code that is pure
-logic:
-`detect_bot_name()`, `anonymize_ip()`, `parse_robots_txt()`, `calculate_score()`,
-`build_query_filters()`, and cleanup. Tracked in the roadmap for 1.1.
+`composer test` (or `bash tests/integration/run.sh [wordpress-version]`) downloads WordPress into a
+temporary folder, uses SQLite (no database server), activates the plugin, serves it with
+`php -S`, and runs:
+
+| File | Covers |
+| --- | --- |
+| `test-ip.php` (P0) | Spoofed `X-Forwarded-For` / `Forwarded` on direct requests, trusted proxies and CIDR ranges, multiple forwarded addresses, malformed headers. Untrusted headers never override `REMOTE_ADDR`. |
+| `test-robots.php` | Multiple `User-agent` groups, `*` and `$`, longest match, Allow vs Disallow ties, empty and malformed rules, the status list. |
+| `test-cache.php` | Content Insights cache cleared on published → draft, draft → published, published → private, trash, permanent delete, edits, log deletion, cleanup and "Purge All Data". |
+| `test-core.php` | Bot detection, settings sanitising, query filters, logging, site-local visited paths, batched cleanup. |
+| `test-http.sh` | Real requests: what is and is not logged, spoofed headers, a trusted proxy (mu-plugin), IP storage off. |
+
+Needs `php`, `wp-cli`, `curl` and `unzip`, plus network access for the downloads. Runs on
+WordPress 6.4 and later (CI: 6.4 and latest); older versions need MySQL, which the SQLite drop-in
+replaces. It fails on any
+failed check or on a PHP warning while serving requests. Never point it at a real site: the
+tests create and delete posts and empty the log tables.
+
+New visits do not clear the Content Insights cache (that would run on every bot hit); a page a
+bot has just visited drops off the list within the 6-hour cache lifetime, or straight away with
+a refresh.

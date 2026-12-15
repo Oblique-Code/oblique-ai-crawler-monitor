@@ -58,8 +58,9 @@ body.oais-screen {
 }
 
 /* ─── Page holder ─── */
+/* Full width, like core WordPress screens: no max-width, so the dashboard uses
+   the whole admin content area on large monitors. */
 .oais-wrap {
-	max-width: 1320px;
 	margin: var(--oais-s6) var(--oais-s5) var(--oais-s10) 0;
 	color: var(--oais-ink);
 }
@@ -96,11 +97,19 @@ body.oais-screen {
 	color: var(--oais-surface);
 }
 
+.oais-wrap .button:has(.dashicons) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--oais-s1);
+}
+
 .oais-wrap .button .dashicons {
 	width: var(--oais-t16);
 	height: var(--oais-t16);
-	margin: var(--oais-s1) var(--oais-s1) 0 0;
+	margin: 0;
 	font-size: var(--oais-t16);
+	line-height: 1;
 }
 
 /* ─── Header ─── */
@@ -370,6 +379,10 @@ body.oais-screen {
 	display: block;
 	width: 100%;
 	height: auto;
+	/* The chart is drawn at 640x200 and scales with its card. On very wide
+	   screens, stop at 1.6x so labels stay readable, centered in the card. */
+	max-height: 320px;
+	margin: 0 auto;
 	color: var(--oais-brand);
 }
 

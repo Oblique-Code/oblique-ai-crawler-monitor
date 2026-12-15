@@ -3,7 +3,7 @@
  * Plugin Name: Oblique AI Crawler Monitor
  * Plugin URI:  https://github.com/Oblique-Code/oblique-ai-crawler-monitor
  * Description: See which AI bots and LLM crawlers visit your site and what they read. Identifies 110+ AI bots, including GPTBot, ClaudeBot, PerplexityBot and Google-Agent, with no external requests.
- * Version:     1.0.1
+ * Version:     1.0.2
  * Author:      Oblique Code
  * Author URI:  https://github.com/Oblique-Code
  * License:     GPLv2 or later
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants.
-define( 'OBLIQUE_AI_SCOUT_VERSION', '1.0.1' );
+define( 'OBLIQUE_AI_SCOUT_VERSION', '1.0.2' );
 define( 'OBLIQUE_AI_SCOUT_DB_VERSION', '1.0.0' );
 define( 'OBLIQUE_AI_SCOUT_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'OBLIQUE_AI_SCOUT_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -158,6 +158,7 @@ function oblique_ai_scout_init() {
 	Oblique_Logger::init();
 	Oblique_Admin_Page::init();
 	Oblique_CSV_Exporter::init();
+	Oblique_Blindspot_Analyzer::init();
 }
 
 /**
@@ -205,6 +206,9 @@ function oblique_ai_scout_cleanup_old_data() {
 			substr( $cutoff, 0, 10 )
 		)
 	);
+
+	// Pages whose only visits were pruned count as unvisited again.
+	Oblique_Blindspot_Analyzer::flush_cache();
 }
 
 /**

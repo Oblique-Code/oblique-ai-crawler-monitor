@@ -8,9 +8,43 @@ release also goes in the `== Changelog ==` section of `readme.txt`.
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-13
+
+### Security
+- **IP spoofing:** the visitor IP no longer comes from `X-Forwarded-For`, which any client can set.
+  `REMOTE_ADDR` is used unless it is a trusted proxy listed through the new
+  `oblique_ai_scout_trusted_proxies` filter (IP addresses or CIDR ranges); the header is then read
+  from the right, skipping trusted hops. `oblique_ai_scout_trusted_proxy_header` selects
+  `X-Forwarded-For` (default) or RFC 7239 `Forwarded`. Malformed values are never stored
+  (1.0.1 could store any header text in `ip_address`).
+
+### Added
+- `Oblique_Bot_Detector::resolve_client_ip()` and public `anonymize_ip()`.
+- `Oblique_Robots_Checker::is_path_allowed( $content, $user_agent, $path )`.
+- `Oblique_Blindspot_Analyzer::flush_cache()`, `init()` and the `oblique_ai_scout_blindspot_days`
+  option (look-backs with a cached result; removed on uninstall).
+- Integration test suite (`composer test`, `tests/integration/`) and a CI job running it.
+
+### Fixed
+- robots.txt parser follows RFC 9309: `*` and `$` patterns, longest match wins (Allow on a tie),
+  empty rules ignored, a UTF-8 BOM ignored, and a group naming the bot is used even when it has
+  no rules (it fell back to `*` before). `Disallow: /*` now shows as Blocked.
+- Content Insights showed drafts, private, trashed and deleted posts for up to 6 hours. The
+  cache is now cleared when a scanned post is published, unpublished, edited while published or
+  deleted, when log rows are deleted, after the daily cleanup and on "Purge All Data" (including
+  look-backs other than 7/30/90/365 days).
+- Content Insights' "visited in the last N days" used the database clock instead of the site's
+  timezone.
+
+- Button icons (Export CSV, Settings, Delete selected, the page links in Content Insights) sat
+  below the text and off-centre; they are now centred.
+
 ### Changed
 - Renamed to "Oblique AI Crawler Monitor" with the slug and text domain `oblique-ai-crawler-monitor`, following WordPress.org plugin review (distinctive leading identifier). Admin menu: "Crawler Monitor". Internal prefixes, options and database tables are unchanged.
+- Dashboard and Settings use the full screen width (the 1320px cap is gone); the 30-day chart stops growing at 320px tall.
 - Admin asset loading no longer hard-codes the Settings screen's hook name, which WordPress derives from the translatable menu title.
+- Tested up to WordPress 7.2 (integration suite passes on 7.2).
+- Settings → About: the Documentation link now points to the plugin docs at obliquecode.com instead of the GitHub repository.
 
 ## [1.0.1] - 2026-11-30
 
@@ -115,6 +149,7 @@ First public release.
 - Initial release: detection of 56+ AI crawlers, dashboard, Content Insights,
   CSV export, robots.txt checker, cache-plugin guidance, daily 90-day cleanup.
 
-[Unreleased]: https://github.com/Oblique-Code/oblique-ai-crawler-monitor/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/Oblique-Code/oblique-ai-crawler-monitor/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/Oblique-Code/oblique-ai-crawler-monitor/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/Oblique-Code/oblique-ai-crawler-monitor/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Oblique-Code/oblique-ai-crawler-monitor/releases/tag/v1.0.0

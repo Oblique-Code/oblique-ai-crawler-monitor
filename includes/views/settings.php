@@ -22,9 +22,7 @@ if ( isset( $_POST['oblique_purge'] ) && '1' === sanitize_text_field( wp_unslash
 		$wpdb->query( "TRUNCATE TABLE {$wpdb->prefix}oblique_ai_requests" );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange
 		$wpdb->query( "TRUNCATE TABLE {$wpdb->prefix}oblique_ai_hits" );
-		foreach ( array( 7, 30, 90, 365 ) as $oblique_days ) {
-			delete_transient( 'oblique_ai_scout_blindspots_' . $oblique_days );
-		}
+		Oblique_Blindspot_Analyzer::flush_cache();
 		$oblique_purge_notice = __( 'All log data has been purged.', 'oblique-ai-crawler-monitor' );
 	}
 }
@@ -321,7 +319,7 @@ $oblique_sections = array(
 						<dd><?php echo esc_html__( 'Everything stays in your database. No external requests.', 'oblique-ai-crawler-monitor' ); ?></dd>
 
 						<dt><?php echo esc_html__( 'Documentation', 'oblique-ai-crawler-monitor' ); ?></dt>
-						<dd><a href="https://github.com/Oblique-Code/oblique-ai-crawler-monitor" target="_blank" rel="noopener">github.com/Oblique-Code/oblique-ai-crawler-monitor</a></dd>
+						<dd><a href="https://obliquecode.com/open-source/oblique-ai-crawler-monitor/docs" target="_blank" rel="noopener">obliquecode.com/open-source/oblique-ai-crawler-monitor/docs</a></dd>
 					</dl>
 				</div>
 			</section>
