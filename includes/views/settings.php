@@ -156,6 +156,19 @@ $oblique_sections = array(
 							<p class="oais-field__help"><?php echo esc_html__( 'Applies to new visits. Existing log entries are not changed.', 'oblique-ai-crawler-monitor' ); ?></p>
 						</div>
 
+						<div class="oais-field">
+							<fieldset aria-describedby="oais-types-help">
+								<legend class="oais-field__label"><?php echo esc_html__( 'Content Insights checks', 'oblique-ai-crawler-monitor' ); ?></legend>
+								<?php foreach ( Oblique_Admin_Page::get_scannable_post_types() as $oblique_type => $oblique_label ) : ?>
+									<label>
+										<input type="checkbox" name="oblique_ai_scout_settings[post_types][]" value="<?php echo esc_attr( $oblique_type ); ?>" <?php checked( in_array( $oblique_type, $oblique_settings['post_types'], true ) ); ?>>
+										<?php echo esc_html( $oblique_label ); ?>
+									</label>
+								<?php endforeach; ?>
+							</fieldset>
+							<p id="oais-types-help" class="oais-field__help"><?php echo esc_html__( 'Content types checked for AI visits. If none is selected, posts and pages are used.', 'oblique-ai-crawler-monitor' ); ?></p>
+						</div>
+
 						<div class="oais-form-actions">
 							<?php submit_button( __( 'Save settings', 'oblique-ai-crawler-monitor' ), 'primary', 'submit', false ); ?>
 						</div>

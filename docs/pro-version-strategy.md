@@ -130,7 +130,7 @@ Rules (check spelling against the current [Freemius licensing docs](https://free
 
 ### When to add the SDK: recommendation
 
-Add it to the **free** plugin in **1.1.0**, during the evaluation period and before Pro exists.
+Add it to the **free** plugin in **1.3.0** (after 1.2.0), before Pro exists.
 The opt-in usage analytics and the **deactivation feedback survey** give you real numbers for
 the go/no-go decision in [roadmap.md](roadmap.md). Paid plans can stay unpublished until Pro is
 ready.
@@ -198,7 +198,7 @@ feature set). Confirm on the official pricing page before setting prices.
 ## 9. Pro launch checklist
 
 ```
-□ Free 1.1.0 shipped with Freemius SDK (opt-in) + internal hooks
+□ Free 1.3.0 shipped with Freemius SDK (opt-in) + internal hooks
 □ Full-source repo private (or public repo receives free build only)
 □ Pro code in includes/pro/, listed in @fs_premium_only
 □ MCP: abilities registered only in Pro, read-only, manage_options, no IPs in output;
@@ -242,7 +242,7 @@ Each tool calls the existing `Oblique_Logger` / `Oblique_Blindspot_Analyzer` met
 - Date ranges are capped (for example, 365 days) and results are paged, so one call can't dump the whole log.
 - The readme's privacy section says what an MCP client can read, and that nothing is sent anywhere unless the site owner connects a client.
 
-### What the free plugin does now (roadmap 1.1.0)
+### What the free plugin prepares (roadmap 1.3.0)
 
 - Keeps all queries in `Oblique_Logger` as a stable internal API, and adds the per-page queries the tools need.
 - Registers **no** abilities and no MCP endpoint. Read-only abilities in free would let anyone expose them with the official MCP Adapter, which would give the Pro feature away.

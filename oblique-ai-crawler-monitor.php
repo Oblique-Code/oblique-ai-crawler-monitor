@@ -3,7 +3,7 @@
  * Plugin Name: Oblique AI Crawler Monitor
  * Plugin URI:  https://github.com/Oblique-Code/oblique-ai-crawler-monitor
  * Description: See which AI bots and LLM crawlers visit your site and what they read. Identifies 110+ AI bots, including GPTBot, ClaudeBot, PerplexityBot and Google-Agent, with no external requests.
- * Version:     1.0.2
+ * Version:     1.1.0
  * Author:      Oblique Code
  * Author URI:  https://github.com/Oblique-Code
  * License:     GPLv2 or later
@@ -21,8 +21,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants.
-define( 'OBLIQUE_AI_SCOUT_VERSION', '1.0.2' );
-define( 'OBLIQUE_AI_SCOUT_DB_VERSION', '1.0.0' );
+define( 'OBLIQUE_AI_SCOUT_VERSION', '1.1.0' );
+define( 'OBLIQUE_AI_SCOUT_DB_VERSION', '1.1.0' );
 define( 'OBLIQUE_AI_SCOUT_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'OBLIQUE_AI_SCOUT_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'OBLIQUE_AI_SCOUT_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
@@ -129,6 +129,9 @@ function oblique_ai_scout_maybe_upgrade_db() {
 	$installed = (string) get_option( 'oblique_ai_scout_db_version', '' );
 	if ( OBLIQUE_AI_SCOUT_DB_VERSION !== $installed ) {
 		oblique_ai_scout_create_tables();
+		if ( '' !== $installed && version_compare( $installed, '1.1.0', '<' ) ) {
+			Oblique_Logger::rebuild_daily_totals();
+		}
 		update_option( 'oblique_ai_scout_db_version', OBLIQUE_AI_SCOUT_DB_VERSION );
 	}
 }
@@ -174,8 +177,7 @@ add_action( 'oblique_ai_scout_daily_cleanup', 'oblique_ai_scout_cleanup_old_data
 function oblique_ai_scout_cleanup_old_data() {
 	global $wpdb;
 
-	$settings       = Oblique_Admin_Page::get_settings();
-	$days_to_keep   = max( 1, (int) apply_filters( 'oblique_ai_scout_days_to_keep', (int) $settings['retention_days'] ) );
+	$days_to_keep   = Oblique_Admin_Page::get_retention_days();
 	$requests_table = $wpdb->prefix . 'oblique_ai_requests';
 	$hits_table     = $wpdb->prefix . 'oblique_ai_hits';
 

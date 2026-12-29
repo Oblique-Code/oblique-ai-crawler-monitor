@@ -389,6 +389,19 @@ class Oblique_Bot_Detector {
 	}
 
 	/**
+	 * A bot's category key, always one of the get_category_labels() keys.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @param string $bot_name Bot label.
+	 * @return string
+	 */
+	public static function get_category( $bot_name ) {
+		$info = self::get_bot_info( $bot_name );
+		return isset( $info['category'], self::get_category_labels()[ $info['category'] ] ) ? $info['category'] : 'other';
+	}
+
+	/**
 	 * Lowercase user-agent needles, optionally only those with the given statuses.
 	 *
 	 * @param array $statuses e.g. array( 'official', 'legacy' ); empty for all.

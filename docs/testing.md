@@ -79,7 +79,8 @@ curl -A "Mozilla/5.0 (Windows NT 10.0) Chrome/130" http://localhost:8899/   # mu
 - [ ] A repeat hit on the same day increments `hits` in `oblique_ai_hits`.
 
 **Dashboard**
-- [ ] Banner totals are correct; a hit made just now counts in the 7-day and 30-day totals.
+- [ ] Banner totals are correct; a hit made just now counts in Visits today and in the
+  7, 30 and 90-day totals.
 - [ ] Recent Activity shows "Just now" for a fresh hit on a non-UTC site.
 - [ ] Pagination, then "Delete Selected", removes the chosen rows.
 - [ ] CSV export downloads, the header row is translated, and a bad nonce gives "Security
@@ -110,6 +111,7 @@ curl -A "Mozilla/5.0 (Windows NT 10.0) Chrome/130" http://localhost:8899/   # mu
 | --- | --- | --- | --- | --- |
 | 1.0.1 | 7.1.5 | 8.3 runtime; 7.4+ static | No errors | 2026-11-30 |
 | 1.0.2 | 7.2 | 8.3 runtime; 7.4+ static | Pending re-run | 2026-12-15 |
+| 1.1.0 | 7.2 | 8.3 runtime; 7.4+ static | No errors | 2026-12-29 |
 
 ## 5. Integration tests
 
@@ -123,7 +125,12 @@ temporary folder, uses SQLite (no database server), activates the plugin, serves
 | `test-robots.php` | Multiple `User-agent` groups, `*` and `$`, longest match, Allow vs Disallow ties, empty and malformed rules, the status list. |
 | `test-cache.php` | Content Insights cache cleared on published → draft, draft → published, published → private, trash, permanent delete, edits, log deletion, cleanup and "Purge All Data". |
 | `test-core.php` | Bot detection, settings sanitising, query filters, logging, site-local visited paths, batched cleanup. |
+| `test-stats.php` | Daily totals and the 1.1.0 rebuild, deletions, category filter, CSV rows, Content Insights batches, limit and content types, `calculate_score()`, the dashboard's range and filter. |
+| `test-uninstall.php` | Tables, options, cached results and the cron event are removed. Runs last. |
 | `test-http.sh` | Real requests: what is and is not logged, spoofed headers, a trusted proxy (mu-plugin), IP storage off. |
+
+To save time, run groups side by side, each on its own port:
+`OAIS_SUITES="cache core" OAIS_TEST_PORT=8901 bash tests/integration/run.sh`.
 
 Needs `php`, `wp-cli`, `curl` and `unzip`, plus network access for the downloads. Runs on
 WordPress 6.4 and later (CI: 6.4 and latest); older versions need MySQL, which the SQLite drop-in
