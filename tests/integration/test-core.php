@@ -41,12 +41,21 @@ foreach ( Oblique_Robots_Checker::get_control_tokens() as $token ) {
 oais_check( count( Oblique_Bot_Detector::get_needles() ) > 0, 'get_needles() returns entries' );
 
 oais_section( 'Settings sanitising' );
-oais_same( array( 'retention_days' => 90, 'ip_mode' => 'anonymize' ), Oblique_Admin_Page::sanitize_settings( 'junk' ), 'non-array input gives defaults' );
+oais_same( array( 'retention_days' => 90, 'ip_mode' => 'anonymize', 'post_types' => array( 'post', 'page' ) ), Oblique_Admin_Page::sanitize_settings( 'junk' ), 'non-array input gives defaults' );
 oais_same( 7, Oblique_Admin_Page::sanitize_settings( array( 'retention_days' => 1 ) )['retention_days'], 'retention clamped to 7' );
 oais_same( 365, Oblique_Admin_Page::sanitize_settings( array( 'retention_days' => 9999 ) )['retention_days'], 'retention clamped to 365' );
 oais_same( 30, Oblique_Admin_Page::sanitize_settings( array( 'retention_days' => '30' ) )['retention_days'], 'retention string accepted' );
 oais_same( 'none', Oblique_Admin_Page::sanitize_settings( array( 'ip_mode' => 'none' ) )['ip_mode'], 'ip_mode none accepted' );
 oais_same( 'anonymize', Oblique_Admin_Page::sanitize_settings( array( 'ip_mode' => 'full' ) )['ip_mode'], 'unknown ip_mode rejected' );
+
+oais_same( array( 'page' ), Oblique_Admin_Page::sanitize_settings( array( 'post_types' => array( 'page', 'attachment', 'nope' ) ) )['post_types'], 'only public, non-media content types accepted' );
+register_post_type( 'oais_shop', array( 'public' => true, 'label' => 'Shop' ) );
+register_post_type( 'oais_tpl', array( 'public' => true, 'show_in_nav_menus' => false, 'label' => 'Templates' ) );
+oais_same( array( 'post', 'page', 'oais_shop' ), array_keys( Oblique_Admin_Page::get_scannable_post_types() ), 'page builder templates are not offered as content types' );
+oais_same( array( 'oais_shop' ), Oblique_Admin_Page::sanitize_settings( array( 'post_types' => array( 'oais_shop', 'oais_tpl' ) ) )['post_types'], 'page builder templates are not accepted as content types' );
+unregister_post_type( 'oais_shop' );
+unregister_post_type( 'oais_tpl' );
+oais_same( array( 'post', 'page' ), Oblique_Admin_Page::sanitize_settings( array( 'post_types' => array() ) )['post_types'], 'no content type selected: posts and pages' );
 
 oais_section( 'Query filters' );
 $q = Oblique_Logger::build_query_filters( array( 'bot' => 'GPT%_', 'path' => '/a', 'ip' => '1.2', 'from' => '2026-01-01', 'to' => '2026-01-31' ) );

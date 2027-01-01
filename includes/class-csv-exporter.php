@@ -114,6 +114,39 @@ class Oblique_CSV_Exporter {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- writing to php://output stream, not a real file.
 		$output = fopen( 'php://output', 'w' );
 
+		self::write_rows( $output, $rows );
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- closing php://output stream, not a real file.
+		fclose( $output );
+		exit;
+	}
+
+	/**
+	 * Stop spreadsheet apps from running a value as a formula.
+	 *
+	 * User agents and paths are sent by the visitor. A leading apostrophe makes
+	 * Excel, LibreOffice and Google Sheets treat the cell as text.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @param string $value Cell value.
+	 * @return string
+	 */
+	private static function escape_cell( $value ) {
+		$value = (string) $value;
+		return preg_match( '/^\s*[=+\-@]|^[\t\r\n]/', $value ) ? "'" . $value : $value;
+	}
+
+	/**
+	 * Write the header and data rows.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @param resource $output Stream to write to.
+	 * @param array    $rows   Request rows.
+	 * @return void
+	 */
+	public static function write_rows( $output, $rows ) {
 		// Header row.
 		fputcsv(
 			$output,
@@ -123,8 +156,11 @@ class Oblique_CSV_Exporter {
 				esc_html__( 'URL Path', 'oblique-ai-crawler-monitor' ),
 				esc_html__( 'IP Address', 'oblique-ai-crawler-monitor' ),
 				esc_html__( 'User Agent', 'oblique-ai-crawler-monitor' ),
+				esc_html__( 'Category', 'oblique-ai-crawler-monitor' ),
 			)
 		);
+
+		$labels = Oblique_Bot_Detector::get_category_labels();
 
 		// Data rows with memory safety check.
 		$row_count = 0;
@@ -133,10 +169,11 @@ class Oblique_CSV_Exporter {
 				$output,
 				array(
 					$row->hit_at,
-					$row->bot_name,
-					$row->url_path,
-					$row->ip_address,
-					$row->user_agent,
+					self::escape_cell( $row->bot_name ),
+					self::escape_cell( $row->url_path ),
+					self::escape_cell( $row->ip_address ),
+					self::escape_cell( $row->user_agent ),
+					'No Data' === $row->bot_name ? '' : $labels[ Oblique_Bot_Detector::get_category( (string) $row->bot_name ) ],
 				)
 			);
 
@@ -150,14 +187,11 @@ class Oblique_CSV_Exporter {
 						'Memory limit reached. Export truncated at ' . $row_count . ' rows.',
 						'',
 						'',
+						'',
 					)
 				);
 				break;
 			}
 		}
-
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- closing php://output stream, not a real file.
-		fclose( $output );
-		exit;
 	}
 }

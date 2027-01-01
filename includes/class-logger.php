@@ -100,68 +100,118 @@ class Oblique_Logger {
 	// ------------------------------------------------------------------
 
 	/**
-	 * Get total request count for a time period.
+	 * Total visits between two site-local dates, both included.
 	 *
-	 * @param string $since_dt MySQL datetime string.
+	 * Reads the daily totals table, which stays small on busy sites.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @param string $from_date Y-m-d.
+	 * @param string $to_date   Y-m-d.
 	 * @return int
 	 */
-	public static function get_total_since( $since_dt ) {
+	public static function get_total_for_dates( $from_date, $to_date ) {
 		global $wpdb;
-		$table = self::get_requests_table();
+		$table = self::get_hits_table();
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$result = $wpdb->get_var(
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from $wpdb->prefix is safe.
-			$wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE hit_at >= %s", $since_dt )
+			$wpdb->prepare( "SELECT SUM(hits) FROM {$table} WHERE hit_date BETWEEN %s AND %s", $from_date, $to_date )
 		);
 
-		return $result ? (int) $result : 0;
+		return (int) $result;
 	}
 
 	/**
-	 * Get request count in a half-open time window [from, to).
+	 * Visits per bot between two site-local dates (both included), busiest first.
 	 *
-	 * @param string $from_dt MySQL datetime (inclusive).
-	 * @param string $to_dt   MySQL datetime (exclusive).
-	 * @return int
-	 */
-	public static function get_total_between( $from_dt, $to_dt ) {
-		global $wpdb;
-		$table = self::get_requests_table();
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter
-		$result = $wpdb->get_var(
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from $wpdb->prefix is safe.
-			$wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE hit_at >= %s AND hit_at < %s", $from_dt, $to_dt )
-		);
-
-		return $result ? (int) $result : 0;
-	}
-
-	/**
-	 * Get visit counts per bot since a datetime (all bots, for category totals).
+	 * @since 1.1.0
 	 *
-	 * @param string $since_dt MySQL datetime string.
-	 * @return array bot_name => count.
+	 * @param string $from_date Y-m-d.
+	 * @param string $to_date   Y-m-d.
+	 * @return array bot_name => visits.
 	 */
-	public static function get_bot_counts_since( $since_dt ) {
+	public static function get_bot_totals( $from_date, $to_date ) {
 		global $wpdb;
-		$table = self::get_requests_table();
+		$table = self::get_hits_table();
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from $wpdb->prefix is safe.
-				"SELECT bot_name, COUNT(*) AS c FROM {$table} WHERE hit_at >= %s GROUP BY bot_name",
-				$since_dt
+				"SELECT bot_name, SUM(hits) AS c FROM {$table} WHERE hit_date BETWEEN %s AND %s GROUP BY bot_name ORDER BY c DESC, bot_name ASC",
+				$from_date,
+				$to_date
 			)
 		);
 
-		$counts = array();
+		$totals = array();
 		foreach ( (array) $rows as $row ) {
-			$counts[ (string) $row->bot_name ] = (int) $row->c;
+			$totals[ (string) $row->bot_name ] = (int) $row->c;
 		}
-		return $counts;
+		return $totals;
+	}
+
+	/**
+	 * Visits per day between two site-local dates (both included), for the chart.
+	 *
+	 * Days without visits are returned as 0, so the chart keeps an even time scale.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @param string $from_date Y-m-d.
+	 * @param string $to_date   Y-m-d.
+	 * @return array Y-m-d => visits, oldest first.
+	 */
+	public static function get_daily_totals( $from_date, $to_date ) {
+		global $wpdb;
+		$table = self::get_hits_table();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from $wpdb->prefix is safe.
+				"SELECT hit_date AS d, SUM(hits) AS c FROM {$table} WHERE hit_date BETWEEN %s AND %s GROUP BY hit_date",
+				$from_date,
+				$to_date
+			)
+		);
+
+		$days = array();
+		// Plain calendar dates, so step through them in UTC: no daylight-saving gaps.
+		$end = strtotime( $to_date . ' UTC' );
+		for ( $day = strtotime( $from_date . ' UTC' ); $day <= $end; $day += DAY_IN_SECONDS ) {
+			$days[ gmdate( 'Y-m-d', $day ) ] = 0;
+		}
+		foreach ( (array) $rows as $row ) {
+			$days[ substr( (string) $row->d, 0, 10 ) ] = (int) $row->c;
+		}
+		return $days;
+	}
+
+	/**
+	 * Rebuild the daily totals from the request log.
+	 *
+	 * Before 1.1.0, deleting log entries left the daily totals unchanged.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @return void
+	 */
+	public static function rebuild_daily_totals() {
+		global $wpdb;
+		$hits     = self::get_hits_table();
+		$requests = self::get_requests_table();
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- table names from $wpdb->prefix are safe.
+		$wpdb->query( "DELETE FROM {$hits}" );
+		// IGNORE: a visit logged between the two queries already has its row.
+		$wpdb->query(
+			"INSERT IGNORE INTO {$hits} (hit_date, bot_name, url_path, url_hash, hits)
+			SELECT DATE(hit_at), bot_name, MIN(url_path), url_hash, COUNT(*) FROM {$requests} GROUP BY DATE(hit_at), bot_name, url_hash"
+		);
+		// phpcs:enable
 	}
 
 	/**
@@ -179,52 +229,6 @@ class Oblique_Logger {
 		return $result ? (int) $result : 0;
 	}
 
-	/**
-	 * Get daily hit counts for the last N days (for trend chart).
-	 *
-	 * @param string $since_dt MySQL datetime string.
-	 * @return array Array of objects with ->d (date) and ->c (count).
-	 */
-	public static function get_daily_trend( $since_dt ) {
-		global $wpdb;
-		$table = self::get_requests_table();
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from $wpdb->prefix is safe.
-				"SELECT DATE(hit_at) AS d, COUNT(*) AS c FROM {$table} WHERE hit_at >= %s GROUP BY DATE(hit_at) ORDER BY d ASC",
-				$since_dt
-			)
-		);
-
-		return is_array( $rows ) ? $rows : array();
-	}
-
-	/**
-	 * Get top bots by hit count within a time period (for bar chart).
-	 *
-	 * @param string $since_dt MySQL datetime string.
-	 * @param int    $limit    Maximum bots to return.
-	 * @return array Array of objects with ->bot_name and ->c.
-	 */
-	public static function get_top_bots( $since_dt, $limit = 8 ) {
-		global $wpdb;
-		$table = self::get_requests_table();
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from $wpdb->prefix is safe.
-				"SELECT bot_name, COUNT(*) AS c FROM {$table} WHERE hit_at >= %s GROUP BY bot_name ORDER BY c DESC LIMIT %d",
-				$since_dt,
-				$limit
-			)
-		);
-
-		return is_array( $rows ) ? $rows : array();
-	}
-
 	// ------------------------------------------------------------------
 	// Filterable request log with pagination
 	// ------------------------------------------------------------------
@@ -232,7 +236,8 @@ class Oblique_Logger {
 	/**
 	 * Build WHERE clause and args array from filter parameters.
 	 *
-	 * @param array $filters Associative array of filter values.
+	 * @param array $filters Associative array of filter values: 'bot' (part of a name), 'bots'
+	 *                       (list of exact names, since 1.1.0), 'path', 'ip', 'from', 'to'.
 	 * @return array Array with 'where' and 'args' keys.
 	 */
 	public static function build_query_filters( $filters ) {
@@ -244,6 +249,15 @@ class Oblique_Logger {
 		if ( ! empty( $filters['bot'] ) ) {
 			$where[] = 'bot_name LIKE %s';
 			$args[]  = '%' . $wpdb->esc_like( $filters['bot'] ) . '%';
+		}
+		if ( isset( $filters['bots'] ) ) {
+			$bots = array_values( (array) $filters['bots'] );
+			if ( empty( $bots ) ) {
+				$where[] = '1=0'; // An empty list matches nothing, not everything.
+			} else {
+				$where[] = 'bot_name IN (' . implode( ',', array_fill( 0, count( $bots ), '%s' ) ) . ')';
+				$args    = array_merge( $args, $bots );
+			}
 		}
 		if ( ! empty( $filters['path'] ) ) {
 			$where[] = 'url_path LIKE %s';
@@ -328,9 +342,49 @@ class Oblique_Logger {
 		return is_array( $results ) ? $results : array();
 	}
 
+	/**
+	 * Logged bot names grouped by category.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @return array category key => list of bot names; only categories with visits.
+	 */
+	public static function get_logged_bots_by_category() {
+		$groups = array();
+		foreach ( self::get_logged_bot_names() as $bot ) {
+			$groups[ Oblique_Bot_Detector::get_category( $bot ) ][] = $bot;
+		}
+		return $groups;
+	}
+
 	// ------------------------------------------------------------------
 	// Delete operations
 	// ------------------------------------------------------------------
+
+	/**
+	 * Take requests that are about to be deleted out of the daily totals.
+	 *
+	 * @param string $where_sql WHERE conditions with placeholders.
+	 * @param array  $args      Values for the placeholders.
+	 * @return void
+	 */
+	private static function subtract_from_daily_totals( $where_sql, $args ) {
+		global $wpdb;
+		$hits     = self::get_hits_table();
+		$requests = self::get_requests_table();
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- table names from $wpdb->prefix are safe; conditions use placeholders.
+		$sql    = "SELECT DATE(hit_at) AS d, bot_name, url_hash, COUNT(*) AS c FROM {$requests} WHERE {$where_sql} GROUP BY DATE(hit_at), bot_name, url_hash";
+		$groups = $wpdb->get_results( empty( $args ) ? $sql : $wpdb->prepare( $sql, $args ) );
+
+		foreach ( (array) $groups as $group ) {
+			$count = (int) $group->c;
+			// The column is unsigned: remove rows that would reach 0, lower the rest.
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$hits} WHERE hit_date = %s AND bot_name = %s AND url_hash = %s AND hits <= %d", $group->d, $group->bot_name, $group->url_hash, $count ) );
+			$wpdb->query( $wpdb->prepare( "UPDATE {$hits} SET hits = hits - %d WHERE hit_date = %s AND bot_name = %s AND url_hash = %s", $count, $group->d, $group->bot_name, $group->url_hash ) );
+		}
+		// phpcs:enable
+	}
 
 	/**
 	 * Delete selected request rows by ID.
@@ -357,6 +411,7 @@ class Oblique_Logger {
 		}
 
 		$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+		self::subtract_from_daily_totals( "id IN ({$placeholders})", $ids );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$deleted = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE id IN ({$placeholders})", $ids ) );
@@ -380,6 +435,8 @@ class Oblique_Logger {
 		$query_parts = self::build_query_filters( $filters );
 		$where_parts = ! empty( $query_parts['where'] ) ? $query_parts['where'] : array( '1=1' );
 		$args        = $query_parts['args'];
+
+		self::subtract_from_daily_totals( implode( ' AND ', $where_parts ), $args );
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from $wpdb->prefix is safe.
 		$sql = "DELETE FROM {$table} WHERE " . implode( ' AND ', $where_parts );

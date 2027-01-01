@@ -3,6 +3,8 @@
 # plugin, and run the integration tests against it.
 #
 # Usage: tests/integration/run.sh [wordpress-version]   (default: latest)
+# OAIS_SUITES="ip robots" runs only those (all: ip robots cache core stats http uninstall).
+# To run groups at the same time, give each its own OAIS_TEST_PORT.
 # Needs: php, wp-cli, curl, unzip. Uses a temporary folder; nothing else is touched.
 set -euo pipefail
 
@@ -11,6 +13,7 @@ WP_VERSION="${1:-latest}"
 WORK="$(mktemp -d)"
 WP_DIR="$WORK/wordpress"
 PORT="${OAIS_TEST_PORT:-8899}"
+SUITES="${OAIS_SUITES:-ip robots cache core stats http uninstall}"
 BASE="http://127.0.0.1:$PORT"
 SERVER_PID=""
 
@@ -53,14 +56,16 @@ for _ in $(seq 1 50); do
 done
 
 STATUS=0
-for SUITE in ip robots cache core; do
+for SUITE in $SUITES; do
 	echo
 	echo "== $SUITE"
-	wp eval-file "$PLUGIN_DIR/tests/integration/test-$SUITE.php" --path="$WP_DIR" || STATUS=1
+	if [ "$SUITE" = http ]; then
+		bash "$PLUGIN_DIR/tests/integration/test-http.sh" "$WP_DIR" "$BASE" || STATUS=1
+	else
+		# "uninstall" drops the tables, so it must stay last.
+		wp eval-file "$PLUGIN_DIR/tests/integration/test-$SUITE.php" --path="$WP_DIR" || STATUS=1
+	fi
 done
-echo
-echo "== HTTP"
-bash "$PLUGIN_DIR/tests/integration/test-http.sh" "$WP_DIR" "$BASE" || STATUS=1
 
 # PHP's own startup messages ("in Unknown on line 0", e.g. JIT vs Xdebug) come
 # from the machine's PHP setup, not from WordPress or the plugin: leave them out.

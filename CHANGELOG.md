@@ -8,6 +8,40 @@ release also goes in the `== Changelog ==` section of `readme.txt`.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-29
+
+### Security
+- CSV export: values starting with `=`, `+`, `-` or `@` get a leading apostrophe, so a forged user
+  agent can't run as a formula when the file is opened in a spreadsheet.
+
+### Added
+- Dashboard date range: 7, 30 or 90 days, for the totals, bot types, chart and leaderboard.
+- Bot type filter on Recent Activity, and a Category column (last) in the CSV export.
+- Settings: choose which content types Content Insights checks. Types hidden from navigation menus
+  (page builder templates, popups) are not offered.
+- Suggested privacy policy text (Settings → Privacy → Policy Guide), following the current settings.
+- `Oblique_Logger::get_total_for_dates()`, `get_bot_totals()`, `get_daily_totals()`,
+  `get_logged_bots_by_category()`, `rebuild_daily_totals()` and the `bots` query filter;
+  `Oblique_Bot_Detector::get_category()`; `Oblique_Admin_Page::get_retention_days()`.
+- Integration tests for statistics, CSV rows, the Discovery Score and uninstall; `OAIS_SUITES` runs some of them.
+
+### Changed
+- Dashboard statistics read the daily totals table instead of counting raw requests. Ranges are
+  whole days: today plus the days before it. The chart shows days without visits as 0.
+- "Visits today" replaces the "Visits, last 7 days" card (7 days is now a range). The leaderboard
+  follows the range; it was always 7 days.
+- The comparison with the previous period appears only when retention covers both periods.
+- Content Insights loads posts in batches and scans the 2,000 most recent (all of them before).
+  Coverage is worked out from the posts scanned.
+- Database version 1.1.0: daily totals are rebuilt once from the request log.
+
+### Fixed
+- Deleting log entries left the daily totals unchanged.
+
+### Removed
+- `Oblique_Logger::get_total_since()`, `get_total_between()`, `get_bot_counts_since()`,
+  `get_daily_trend()` and `get_top_bots()`, replaced by the methods above.
+
 ## [1.0.2] - 2026-12-15
 
 ### Security
@@ -149,7 +183,8 @@ First public release.
 - Initial release: detection of 56+ AI crawlers, dashboard, Content Insights,
   CSV export, robots.txt checker, cache-plugin guidance, daily 90-day cleanup.
 
-[Unreleased]: https://github.com/Oblique-Code/oblique-ai-crawler-monitor/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/Oblique-Code/oblique-ai-crawler-monitor/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Oblique-Code/oblique-ai-crawler-monitor/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/Oblique-Code/oblique-ai-crawler-monitor/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/Oblique-Code/oblique-ai-crawler-monitor/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Oblique-Code/oblique-ai-crawler-monitor/releases/tag/v1.0.0

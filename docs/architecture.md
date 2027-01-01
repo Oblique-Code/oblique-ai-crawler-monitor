@@ -64,8 +64,9 @@ Indexes: `bot_at (bot_name, hit_at)`, `url_hash`, `idx_ip`.
 ### `{prefix}oblique_ai_hits` (daily aggregate)
 
 `hit_date, bot_name, url_path, url_hash, hits`, unique on `(hit_date, bot_name, url_hash)`.
-Currently written but not read by the UI. It is the intended source for long-range charts
-(see roadmap).
+The dashboard's totals, bot types, chart and leaderboard read this table. Deleting log entries
+lowers it by the same visits. Upgrading from before 1.1.0 rebuilds it once from the raw log
+(`Oblique_Logger::rebuild_daily_totals()`), because older versions left it unchanged on delete.
 
 ### Retention
 
@@ -79,7 +80,7 @@ and prunes the aggregate table with the same cut-off.
 | --- | --- | --- |
 | `oblique_ai_scout_version` | option | installed plugin version |
 | `oblique_ai_scout_db_version` | option | installed schema version |
-| `oblique_ai_scout_settings` | option | reserved (removed on uninstall) |
+| `oblique_ai_scout_settings` | option | retention days, IP storage, content types for Content Insights |
 | `oblique_ai_scout_robots_txt` | transient, 1h | cached robots.txt body |
 | `oblique_ai_scout_blindspots_{days}` | transient, 6h | cached Content Insights list |
 
@@ -106,7 +107,7 @@ These are a public contract. Renaming or removing one is a **breaking change** (
 | `oblique_ai_scout_bot_list` | `array $bots` (needle ⇒ label) | built-in list | add/remove detected bots |
 | `oblique_ai_scout_bot_info` | `array $info, string $bot_name` | registry | change a bot's category/status |
 | `oblique_ai_scout_days_to_keep` | `int $days` | `90` | change retention |
-| `oblique_ai_scout_blindspot_post_args` | `array $args` | posts + pages | change which content is analysed |
+| `oblique_ai_scout_blindspot_post_args` | `array $args` | content types from Settings, 2,000 most recent | change which content is analysed, and how much (`posts_per_page`, -1 for all) |
 | `oblique_ai_scout_discovery_score` | `int $score, WP_Post $post` | computed | adjust Discovery Score |
 
 Example: add a custom bot.

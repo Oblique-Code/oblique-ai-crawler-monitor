@@ -21,7 +21,7 @@ Priority: **P0** = blocks growth or trust, **P1** = should ship, **P2** = nice t
 
 - [x] P0: Submit to WordPress.org. Review currently takes several weeks; answer reviewer email quickly.
 
-- [ ] P0: Make sure `obliquecode.com` (linked in the dashboard footer) resolves, or point the link to the GitHub repo.
+- [x] P0: Make sure `obliquecode.com` (linked in the dashboard footer) resolves. It and the docs page linked from Settings → About both load (checked 2026-12-29).
 
 - [ ] P1: Simple landing page and a GitHub README with a GIF of the dashboard.
 
@@ -45,32 +45,25 @@ Priority: **P0** = blocks growth or trust, **P1** = should ship, **P2** = nice t
 
 - [x] P1: **Integration test suite** (`tests/integration/run.sh`, runs in CI): IP spoofing (P0), robots.txt parser, Content Insights cache invalidation, detector, settings, query filters, visited paths, cleanup, and end-to-end HTTP requests.
 
-### 1.1.0: Usability & foundations (week \~6)
+### 1.1.0: Usability (2026-12-29)
 
-- [ ] P1: **Show bot category and status in the UI**: category filter on the dashboard, an "official / reported" marker in the leaderboard and Recent Activity, and a Category column in the CSV export (data already in `Oblique_Bot_Detector::get_bot_info()`).
+In this release:
 
-- [ ] P1: Wording pass: UI text says "identified as", never "verified" (see docs/bots.md).
+- [x] P1: **Date range on the dashboard** (7, 30 or 90 days). Totals, bot types, chart and leaderboard read `oblique_ai_hits` (daily totals) instead of counting raw requests, which is faster on large sites. Deleting log entries now lowers the daily totals too, and the upgrade rebuilds them once from the log.
 
-- [ ] P1: **Settings screen using the Settings API**: retention days (7–365), toggle IP storage off, choose which content types Content Insights scans.
+- [x] P1: **Bot category and status in the UI**: "official / reported" markers (1.0.1), a bot type filter on Recent Activity, and a Category column in the CSV export (added last, so existing columns keep their place).
 
-- [ ] P1: **Charts from** `oblique_ai_hits` (aggregate table) instead of `COUNT(*)` on raw requests. This is faster on large sites. Add 7/30/90-day range selector.
+- [x] P1: **Settings**: retention days and IP storage (1.0.1); choose which content types Content Insights checks (page builder templates are not offered).
 
-- [ ] P1: Content Insights performance: replace `posts_per_page => -1` with batched queries; limit to the N most recent posts on large sites.
+- [x] P1: **Content Insights performance**: posts load in batches of 100, and only the 2,000 most recent are scanned (change it with `posts_per_page` in `oblique_ai_scout_blindspot_post_args`).
 
-- [ ] P1: Privacy policy helper text via `wp_add_privacy_policy_content()`.
+- [x] P1: Privacy policy helper text via `wp_add_privacy_policy_content()`; it follows the current settings.
 
-- [ ] P1: Extend the integration suite (added in 1.0.2) to `calculate_score()`, the CSV export and uninstall.
+- [x] P1: Wording: UI text says "identified", never "verified" (see docs/bots.md).
 
-- [ ] P1: **Ready for the Pro MCP connection** (see pro-version-strategy.md §10). The free plugin gets the foundations, not the connection:
+- [x] P1: Integration tests for `calculate_score()`, the CSV rows, uninstall, daily totals, the category filter and the dashboard view.
 
-  - Keep every query in `Oblique_Logger` (already true: the views run no SQL) and mark its public `get_*` methods as a stable internal API (`@since`, documented return shapes), so Pro tools and the dashboard share one source.
-  - Add the per-page queries both need: `get_path_totals( $since, $limit )` and `get_bot_counts_for_path( $path, $since )`. They also power the 1.2.0 "AI visits" column.
-  - Write down the exposure rule in docs/architecture.md: outside tools may receive totals, page paths, bot names and categories, never IP addresses or full user agents.
-  - Free registers **no** abilities and no MCP server. Registering read-only abilities in free would let the official MCP Adapter expose them, which is the Pro feature.
-
-- [ ] P1: **Extension points for Pro** (see pro-version-strategy.md): `oblique_ai_scout_loaded`action, dashboard/settings section actions, `oblique_ai_scout_hit_logged` action after each hit.
-
-- [ ] P1: **Freemius SDK in free (opt-in, no paid plans published yet)**: create the product, install the SDK to `vendor/freemius/`, move uninstall to `after_uninstall`, and ship `vendor/freemius/` in the release zip (update `.distignore` / `.gitattributes`). This gives opt-in analytics plus deactivation reasons for the Phase 2 metrics. See pro-version-strategy.md §4.
+Not in this release, still open:
 
 - [ ] P2: Dashboard widget with a 7-day summary.
 
@@ -82,11 +75,26 @@ Priority: **P0** = blocks growth or trust, **P1** = should ship, **P2** = nice t
 
 - [ ] P1: Per-bot detail view (pages visited, first/last seen, trend).
 
-- [ ] P1: Per-post "AI visits" column in the Posts list table (sortable).
+- [ ] P1: Per-post "AI visits" column in the Posts list table (sortable). Needs two new `Oblique_Logger` queries: `get_path_totals( $since, $limit )` and `get_bot_counts_for_path( $path, $since )`.
 
 - [ ] P2: Filters in the UI for the existing `bot`, `path`, `ip` and date query parameters, which are already supported by `Oblique_Logger::build_query_filters()`.
 
 - [ ] P2: `llms.txt` presence check next to robots.txt status.
+
+### 1.3.0: Pro foundations (after 1.2.0)
+
+Nothing for Pro goes into 1.1.0 or 1.2.0. These are the free plugin's preparations; Pro itself still waits for the Phase 3 decision.
+
+- [ ] P1: **Ready for the Pro MCP connection** (see pro-version-strategy.md §10). The free plugin gets the foundations, not the connection:
+
+  - Keep every query in `Oblique_Logger` (already true: the views run no SQL) and mark its public `get_*` methods as a stable internal API (`@since`, documented return shapes), so Pro tools and the dashboard share one source.
+  - Reuse the per-page queries added for 1.2.0.
+  - Write down the exposure rule in docs/architecture.md: outside tools may receive totals, page paths, bot names and categories, never IP addresses or full user agents.
+  - Free registers **no** abilities and no MCP server. Registering read-only abilities in free would let the official MCP Adapter expose them, which is the Pro feature.
+
+- [ ] P1: **Extension points for Pro** (see pro-version-strategy.md): `oblique_ai_scout_loaded`action, dashboard/settings section actions, `oblique_ai_scout_hit_logged` action after each hit.
+
+- [ ] P1: **Freemius SDK in free (opt-in, no paid plans published yet)**: create the product, install the SDK to `vendor/freemius/`, move uninstall to `after_uninstall`, and ship `vendor/freemius/` in the release zip (update `.distignore` / `.gitattributes`). This gives opt-in analytics plus deactivation reasons for the Phase 2 metrics. See pro-version-strategy.md §4.
 
 ## Phase 2: Measure (weeks 4–12)
 
@@ -103,7 +111,7 @@ Track these from the WordPress.org stats page and the support forum. Review ever
 | Deactivation reasons | Freemius deactivation survey | top 3 reasons, fix the fixable ones |
 | Retention (still active after 30 days) | Freemius dashboard (opted-in users) | ≥ 50% |
 
-Telemetry comes only from the Freemius **opt-in**. It is never forced, and it is disclosed in the readme `== External services ==` section once the SDK ships.
+The three Freemius rows (opt-in rate, deactivation reasons, retention) start only when 1.3.0 ships the SDK; until then, use the WordPress.org and support numbers. Telemetry comes only from the Freemius **opt-in**. It is never forced, and it is disclosed in the readme `== External services ==` section once the SDK ships.
 
 ## Phase 3: Pro decision (end of month 3)
 

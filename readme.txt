@@ -4,7 +4,7 @@ Tags: ai crawler, ai bots, bot tracking, robots.txt, llm
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,7 +23,7 @@ AI-powered search engines and content tools are crawling the web at scale. Know 
 = Key Features =
 
 * **110+ AI bots in 6 categories** — AI training crawlers, AI search crawlers, user-triggered fetchers, browser agents, social preview bots and general-purpose crawlers, each marked official (from the provider's own documentation) or community-reported
-* **Live Dashboard** — Activity timeline, bot leaderboard, and 30-day trend chart in one view
+* **Live Dashboard** — Activity timeline, bot leaderboard, and trend chart for the last 7, 30 or 90 days in one view
 * **Content Insights** — Discover which pages AI bots haven't found yet, with AI Discovery Scores
 * **CSV Export** — Download your crawler logs any time
 * **robots.txt Checker** — See which bots are allowed or blocked at a glance
@@ -102,6 +102,16 @@ This plugin does not connect to any external service. Bot icons are generated lo
 
 == Changelog ==
 
+= 1.1.0 =
+* Security: CSV exports are safe to open in a spreadsheet. A forged user agent can no longer run as a formula.
+* New: choose 7, 30 or 90 days on the dashboard. Totals, bot types, the chart and the leaderboard follow it.
+* New: "Visits today" card, replacing "Visits, last 7 days".
+* New: filter Recent Activity by bot type, and a Category column in the CSV export.
+* New: choose which content types Content Insights checks.
+* New: suggested text for your privacy policy.
+* Changed: faster dashboard and Content Insights on large sites. Content Insights checks your 2,000 most recent posts.
+* Fix: deleting log entries now lowers the dashboard totals too.
+
 = 1.0.2 =
 * Security: visitor IP addresses can no longer be faked with an X-Forwarded-For header. Sites behind a proxy or CDN can name it with the `oblique_ai_scout_trusted_proxies` filter.
 * Fix: robots.txt status now understands `*` and `$` patterns and longest-match rules, as crawlers do.
@@ -151,6 +161,9 @@ This plugin does not connect to any external service. Bot icons are generated lo
 * Privacy-first: zero external API calls
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Security fix for CSV exports. Also adds 7, 30 and 90-day dashboard ranges, a bot type filter and a choice of content types. Dashboard totals are rebuilt once from your log.
 
 = 1.0.2 =
 Security fix: visitor IP addresses could be faked with a request header. Behind a proxy or CDN, see the FAQ to keep logging real visitor IPs.

@@ -29,6 +29,16 @@ class Oblique_Blindspot_Analyzer {
 	const CACHE_INDEX_OPTION = 'oblique_ai_scout_blindspot_days';
 
 	/**
+	 * Most recent posts scanned, so very large sites stay fast.
+	 */
+	const MAX_POSTS = 2000;
+
+	/**
+	 * Posts loaded at a time.
+	 */
+	const BATCH_SIZE = 100;
+
+	/**
 	 * Look-back values the plugin's own screens use.
 	 *
 	 * @var int[]
@@ -43,6 +53,9 @@ class Oblique_Blindspot_Analyzer {
 	public static function init() {
 		add_action( 'transition_post_status', array( __CLASS__, 'on_status_change' ), 10, 3 );
 		add_action( 'after_delete_post', array( __CLASS__, 'on_delete' ), 10, 2 );
+		// The content types to scan are a setting.
+		add_action( 'add_option_oblique_ai_scout_settings', array( __CLASS__, 'flush_cache' ), 10, 0 );
+		add_action( 'update_option_oblique_ai_scout_settings', array( __CLASS__, 'flush_cache' ), 10, 0 );
 	}
 
 	/**
@@ -112,15 +125,20 @@ class Oblique_Blindspot_Analyzer {
 	 * @return array
 	 */
 	private static function get_post_args() {
+		$settings  = Oblique_Admin_Page::get_settings();
 		$post_args = array(
-			'post_type'      => array( 'post', 'page' ),
+			'post_type'      => $settings['post_types'],
 			'post_status'    => 'publish',
-			'posts_per_page' => -1,
-			'fields'         => 'ids',
+			'posts_per_page' => self::MAX_POSTS,
+			'orderby'        => 'date',
+			'order'          => 'DESC',
 		);
 
 		/**
 		 * Filter the post query args for blind spot analysis.
+		 *
+		 * Only the most recent posts are scanned; change 'posts_per_page' to scan
+		 * more or fewer (-1 for all).
 		 *
 		 * @param array $post_args WP_Query args.
 		 */
@@ -128,6 +146,7 @@ class Oblique_Blindspot_Analyzer {
 		if ( ! isset( $post_args['post_type'] ) ) {
 			$post_args['post_type'] = 'post';
 		}
+		$post_args['fields'] = 'ids'; // Posts are loaded in batches afterwards.
 		return $post_args;
 	}
 
@@ -138,7 +157,8 @@ class Oblique_Blindspot_Analyzer {
 	 * @param int  $page          Current page number.
 	 * @param int  $per_page      Items per page.
 	 * @param bool $force_refresh Force cache refresh.
-	 * @return array Array with pages, total, per_page, current_page, total_pages.
+	 * @return array Array with pages, total, per_page, current_page, total_pages, scanned (posts
+	 *               looked at) and limited (true when older posts were left out).
 	 */
 	public static function get_ignored_pages( $days = 30, $page = 1, $per_page = 50, $force_refresh = false ) {
 		$days      = absint( $days );
@@ -146,39 +166,45 @@ class Oblique_Blindspot_Analyzer {
 
 		if ( ! $force_refresh ) {
 			$cached = get_transient( $cache_key );
-			if ( false !== $cached ) {
-				$total  = count( $cached );
-				$offset = ( $page - 1 ) * $per_page;
-
-				return array(
-					'pages'        => array_slice( $cached, $offset, $per_page ),
-					'total'        => $total,
-					'per_page'     => $per_page,
-					'current_page' => $page,
-					'total_pages'  => (int) ceil( $total / $per_page ),
-				);
+			// Results cached before 1.1.0 have no 'scanned' key: build them again.
+			if ( is_array( $cached ) && isset( $cached['scanned'], $cached['ignored'], $cached['limited'] ) ) {
+				return self::paginate( $cached, $page, $per_page );
 			}
 		}
 
 		$post_args = self::get_post_args();
-
-		$all_ids = get_posts( $post_args );
+		$all_ids   = get_posts( $post_args );
+		$limit     = isset( $post_args['posts_per_page'] ) ? (int) $post_args['posts_per_page'] : 0;
 
 		if ( empty( $all_ids ) ) {
-			return self::empty_result( $per_page, $page );
+			return self::paginate(
+				array(
+					'scanned' => 0,
+					'limited' => false,
+					'ignored' => array(),
+				),
+				$page,
+				$per_page
+			);
 		}
 
-		// Get paths visited by AI bots.
-		$visited_paths = Oblique_Logger::get_visited_paths( $days );
+		// Paths visited by AI bots, as keys for fast lookups.
+		$visited_paths = array_flip( Oblique_Logger::get_visited_paths( $days ) );
 
 		// Find pages whose permalink path is NOT in visited set.
 		$ignored = array();
 
-		foreach ( $all_ids as $post_id ) {
-			$permalink = get_permalink( $post_id );
-			$path      = (string) wp_parse_url( $permalink, PHP_URL_PATH );
+		foreach ( array_chunk( $all_ids, self::BATCH_SIZE ) as $batch ) {
+			// One query per batch for posts, terms (permalinks) and meta (scores).
+			_prime_post_caches( $batch, true, true );
 
-			if ( ! in_array( $path, $visited_paths, true ) ) {
+			foreach ( $batch as $post_id ) {
+				$permalink = get_permalink( $post_id );
+				$path      = (string) wp_parse_url( $permalink, PHP_URL_PATH );
+
+				if ( isset( $visited_paths[ $path ] ) ) {
+					continue;
+				}
 				$post = get_post( $post_id );
 				if ( ! $post ) {
 					continue;
@@ -203,24 +229,21 @@ class Oblique_Blindspot_Analyzer {
 			}
 		);
 
+		$result = array(
+			'scanned' => count( $all_ids ),
+			'limited' => $limit > 0 && count( $all_ids ) >= $limit,
+			'ignored' => $ignored,
+		);
+
 		// Cache for 6 hours, and note the look-back so flush_cache() can find it.
-		set_transient( $cache_key, $ignored, 6 * HOUR_IN_SECONDS );
+		set_transient( $cache_key, $result, 6 * HOUR_IN_SECONDS );
 		$cached_days = array_map( 'absint', (array) get_option( self::CACHE_INDEX_OPTION, array() ) );
 		if ( ! in_array( $days, $cached_days, true ) && ! in_array( $days, self::$default_days, true ) ) {
 			$cached_days[] = $days;
 			update_option( self::CACHE_INDEX_OPTION, $cached_days, false );
 		}
 
-		$total  = count( $ignored );
-		$offset = ( $page - 1 ) * $per_page;
-
-		return array(
-			'pages'        => array_slice( $ignored, $offset, $per_page ),
-			'total'        => $total,
-			'per_page'     => $per_page,
-			'current_page' => $page,
-			'total_pages'  => max( 1, (int) ceil( $total / $per_page ) ),
-		);
+		return self::paginate( $result, $page, $per_page );
 	}
 
 	/**
@@ -289,19 +312,24 @@ class Oblique_Blindspot_Analyzer {
 	}
 
 	/**
-	 * Return an empty pagination result set.
+	 * One page of an analysis result.
 	 *
-	 * @param int $per_page Items per page.
-	 * @param int $page     Current page.
+	 * @param array $result   Array with 'scanned', 'limited' and 'ignored'.
+	 * @param int   $page     Current page.
+	 * @param int   $per_page Items per page.
 	 * @return array
 	 */
-	private static function empty_result( $per_page, $page ) {
+	private static function paginate( $result, $page, $per_page ) {
+		$total = count( $result['ignored'] );
+
 		return array(
-			'pages'        => array(),
-			'total'        => 0,
+			'pages'        => array_slice( $result['ignored'], ( $page - 1 ) * $per_page, $per_page ),
+			'total'        => $total,
 			'per_page'     => $per_page,
 			'current_page' => $page,
-			'total_pages'  => 0,
+			'total_pages'  => (int) ceil( $total / $per_page ),
+			'scanned'      => $result['scanned'],
+			'limited'      => $result['limited'],
 		);
 	}
 }

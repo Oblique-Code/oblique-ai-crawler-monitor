@@ -34,6 +34,35 @@ class Oblique_Admin_Page {
 		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
 		add_filter( 'admin_body_class', array( __CLASS__, 'body_class' ) );
+		add_action( 'admin_init', array( __CLASS__, 'add_privacy_policy_text' ) );
+	}
+
+	/**
+	 * Suggest text for the site's privacy policy (Settings → Privacy → Policy Guide).
+	 *
+	 * @since 1.1.0
+	 *
+	 * @return void
+	 */
+	public static function add_privacy_policy_text() {
+		$settings = self::get_settings();
+		$days     = self::get_retention_days();
+
+		$text = '<p class="privacy-policy-tutorial">' . esc_html__( 'Oblique AI Crawler Monitor logs requests whose user agent matches a known AI bot. Other visitors are not logged. The suggested text follows your current settings, so review it when you change them.', 'oblique-ai-crawler-monitor' ) . '</p>';
+
+		$text .= '<p><strong class="privacy-policy-tutorial">' . esc_html__( 'Suggested text:', 'oblique-ai-crawler-monitor' ) . '</strong> ';
+		$text .= 'none' === $settings['ip_mode']
+			? esc_html__( 'When an AI bot or crawler requests a page, we log the date and time, the page address and the user agent. We do not store the IP address.', 'oblique-ai-crawler-monitor' )
+			: esc_html__( 'When an AI bot or crawler requests a page, we log the date and time, the page address, the user agent and an anonymized IP address (the last part is removed).', 'oblique-ai-crawler-monitor' );
+		$text .= ' ' . esc_html(
+			sprintf(
+				/* translators: %s = number of days. */
+				_n( 'This log is stored on our own website, is not shared with anyone, and is deleted after %s day.', 'This log is stored on our own website, is not shared with anyone, and is deleted after %s days.', $days, 'oblique-ai-crawler-monitor' ),
+				number_format_i18n( $days )
+			)
+		) . '</p>';
+
+		wp_add_privacy_policy_content( __( 'Oblique AI Crawler Monitor', 'oblique-ai-crawler-monitor' ), $text );
 	}
 
 	/**
@@ -45,13 +74,57 @@ class Oblique_Admin_Page {
 		return array(
 			'retention_days' => OBLIQUE_AI_SCOUT_CLEANUP_DAYS,
 			'ip_mode'        => 'anonymize',
+			'post_types'     => array( 'post', 'page' ),
 		);
+	}
+
+	/**
+	 * Days visits are kept, as the daily cleanup applies it.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @return int
+	 */
+	public static function get_retention_days() {
+		$settings = self::get_settings();
+
+		/**
+		 * Filter how many days of visits are kept.
+		 *
+		 * @param int $days Days, from the settings.
+		 */
+		return max( 1, (int) apply_filters( 'oblique_ai_scout_days_to_keep', (int) $settings['retention_days'] ) );
+	}
+
+	/**
+	 * Content types Content Insights can scan: public ones, except media files.
+	 *
+	 * Types kept out of navigation menus are left out too: page builders register
+	 * their templates and popups as public that way, and they are not real pages.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @return array Post type name => label.
+	 */
+	public static function get_scannable_post_types() {
+		$types = wp_list_pluck(
+			get_post_types(
+				array(
+					'public'            => true,
+					'show_in_nav_menus' => true,
+				),
+				'objects'
+			),
+			'label'
+		);
+		unset( $types['attachment'] );
+		return $types;
 	}
 
 	/**
 	 * Saved settings merged over the defaults.
 	 *
-	 * @return array { @type int $retention_days, @type string $ip_mode }
+	 * @return array { @type int $retention_days, @type string $ip_mode, @type string[] $post_types }
 	 */
 	public static function get_settings() {
 		$saved = get_option( 'oblique_ai_scout_settings', array() );
@@ -91,6 +164,12 @@ class Oblique_Admin_Page {
 		}
 		if ( isset( $input['ip_mode'] ) && in_array( $input['ip_mode'], array( 'anonymize', 'none' ), true ) ) {
 			$clean['ip_mode'] = $input['ip_mode'];
+		}
+		if ( isset( $input['post_types'] ) && is_array( $input['post_types'] ) ) {
+			$types = array_values( array_intersect( array_keys( self::get_scannable_post_types() ), $input['post_types'] ) );
+			if ( ! empty( $types ) ) {
+				$clean['post_types'] = $types;
+			}
 		}
 
 		return $clean;

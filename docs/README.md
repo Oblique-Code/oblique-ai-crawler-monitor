@@ -18,7 +18,7 @@ These docs live in the Git repository only. They are excluded from the release z
 
 | | |
 | --- | --- |
-| Current version | 1.0.2 |
+| Current version | 1.1.0 |
 | Requires WordPress | 5.8+ |
 | Tested up to | 7.2 (verified on 7.2) |
 | Requires PHP | 7.4+ (syntax checked through PHP 8.4 in CI) |
@@ -31,6 +31,6 @@ These docs live in the Git repository only. They are excluded from the release z
 composer install                 # dev tools (PHPCS, WPCS, PHPCompatibility)
 composer lint                    # coding standards + deprecated-function check
 composer lint:fix                # auto-fix formatting
-bin/bump-version.sh 1.0.2        # bump version in every place it is declared
+bin/bump-version.sh 1.1.0        # bump version in every place it is declared
 bin/build-zip.sh                 # build/oblique-ai-crawler-monitor-<version>.zip from HEAD
 ```

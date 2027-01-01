@@ -129,6 +129,30 @@ body.oais-screen {
 	gap: var(--oais-s2);
 }
 
+.oais-header__right {
+	flex-wrap: wrap;
+}
+
+/* Date range: joined buttons. */
+.oais-range {
+	display: inline-flex;
+	margin-right: var(--oais-s2);
+}
+
+.oais-wrap .oais-range .button {
+	border-radius: 0;
+}
+
+.oais-wrap .oais-range .button:first-child {
+	border-start-start-radius: var(--oais-r-sm);
+	border-end-start-radius: var(--oais-r-sm);
+}
+
+.oais-wrap .oais-range .button:last-child {
+	border-start-end-radius: var(--oais-r-sm);
+	border-end-end-radius: var(--oais-r-sm);
+}
+
 .oais-wrap .oais-header__title {
 	display: flex;
 	align-items: center;
@@ -511,6 +535,20 @@ body.oais-screen {
 }
 
 /* ─── Recent activity ─── */
+.oais-filter {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--oais-s2);
+	padding: 0 var(--oais-s6) var(--oais-s4);
+}
+
+.oais-wrap .oais-filter select {
+	border-color: var(--oais-line);
+	border-radius: var(--oais-r-sm);
+	color: var(--oais-ink);
+}
+
 .oais-timeline__row {
 	display: flex;
 	align-items: center;
@@ -1047,6 +1085,7 @@ body.oais-screen {
 	}
 
 	.oais-header__right,
+	.oais-filter,
 	.oais-timeline__check,
 	.oais-timeline__actions,
 	.oais-nav,
